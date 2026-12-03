@@ -47,9 +47,10 @@ export const LoginPage: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!username || !password) return;
+    const trimmed = username.trim();
+    if (!trimmed || !password) return;
     try {
-      await login({ username, password });
+      await login({ username: trimmed, identifier: trimmed, password });
     } catch {
       // Handled by hook error state
     }
@@ -165,20 +166,29 @@ export const LoginPage: React.FC = () => {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <Input
-            label="Tên đăng nhập"
+            label="Tên đăng nhập hoặc Email"
+            name="identifier"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="Nhập tên đăng nhập"
+            placeholder="Nhập tên đăng nhập hoặc email"
+            autoComplete="username"
+            autoCorrect="off"
+            autoCapitalize="none"
+            spellCheck={false}
+            enterKeyHint="next"
             required
           />
 
           <div>
             <Input
               label="Mật khẩu"
+              name="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Nhập mật khẩu"
+              autoComplete="current-password"
+              enterKeyHint="done"
               required
             />
             <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '0.45rem' }}>

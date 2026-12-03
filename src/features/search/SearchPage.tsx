@@ -17,10 +17,12 @@ import {
   Users,
 } from 'lucide-react';
 import { searchService } from '../../services/api/services';
+import { useAuthStore } from '../../stores/authStore';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Badge } from '../../components/ui/Badge';
 import { UserAvatar } from '../../components/common/UserAvatar';
+import { FriendActionButton } from '../../components/common/FriendActionButton';
 import { SafeImage } from '../../components/common/SafeImage';
 import { SafeVideo } from '../../components/common/SafeVideo';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -28,6 +30,7 @@ import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { formatCurrencyVnd, formatRelativeTime } from '../../utils/formatters';
 import type {
+  FriendshipStatus,
   PostDto,
   ProductSearchDto,
   SearchDateRange,
@@ -61,6 +64,10 @@ const DATE_OPTIONS: { value: SearchDateRange; label: string }[] = [
 export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
+  const currentUserId = useAuthStore((s) => s.user?.id);
+  const [friendOverrides, setFriendOverrides] = useState<
+    Record<string, { status: FriendshipStatus; requestId?: string | null }>
+  >({});
 
   const q = searchParams.get('q') || '';
   const type = (searchParams.get('type') as SearchType) || 'all';
@@ -118,76 +125,99 @@ export const SearchPage: React.FC = () => {
     enabled: q.trim().length > 0,
   });
 
-  const renderUserCard = (u: UserSearchDto) => (
-    <div
-      key={u.id}
-      onClick={() => navigate(`/profile/${u.id}`)}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '0.85rem',
-        padding: '0.85rem 1rem',
-        borderRadius: 'var(--radius-lg)',
-        border: '1px solid var(--color-border)',
-        backgroundColor: 'var(--color-surface)',
-        cursor: 'pointer',
-        transition: 'border-color var(--dur-feedback) var(--ease-out), box-shadow var(--dur-feedback) var(--ease-out)',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = 'var(--color-primary)';
-        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = 'var(--color-border)';
-        e.currentTarget.style.boxShadow = 'none';
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
-        <UserAvatar
-          avatarUrl={u.avatarUrl}
-          displayName={u.displayName || u.username}
-          size={48}
-          clickable={false}
-        />
-        <div style={{ minWidth: 0 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text)' }}>
-              {u.displayName}
-            </span>
-            <Badge variant="default">{u.role}</Badge>
-          </div>
-          <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
-            @{u.username} • {u.followersCount ?? 0} người theo dõi
-          </div>
-          {u.bio && (
-            <div
-              style={{
-                fontSize: '0.8125rem',
-                color: 'var(--color-text-subtle)',
-                marginTop: '0.2rem',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {u.bio}
-            </div>
-          )}
-        </div>
-      </div>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={(e) => {
-          e.stopPropagation();
-          navigate(`/profile/${u.id}`);
+  const renderUserCard = (u: UserSearchDto) => {
+    const isSelf = currentUserId && u.id.toLowerCase() === currentUserId.toLowerCase();
+    const override = friendOverrides[u.id];
+    const effectiveStatus = override?.status ?? u.friendshipStatus ?? 'None';
+    const effectiveRequestId = override !== undefined ? override.requestId : u.friendRequestId;
+
+    return (
+      <div
+        key={u.id}
+        onClick={() => navigate(`/profile/${u.id}`)}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '0.85rem',
+          padding: '0.85rem 1rem',
+          borderRadius: 'var(--radius-lg)',
+          border: '1px solid var(--color-border)',
+          backgroundColor: 'var(--color-surface)',
+          cursor: 'pointer',
+          transition: 'border-color var(--dur-feedback) var(--ease-out), box-shadow var(--dur-feedback) var(--ease-out)',
+        }}
+        onMouseEnter={(e) => {
+          e.currentTarget.style.borderColor = 'var(--color-primary)';
+          e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
+        }}
+        onMouseLeave={(e) => {
+          e.currentTarget.style.borderColor = 'var(--color-border)';
+          e.currentTarget.style.boxShadow = 'none';
         }}
       >
-        Xem trang
-      </Button>
-    </div>
-  );
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
+          <UserAvatar
+            avatarUrl={u.avatarUrl}
+            displayName={u.displayName || u.username}
+            size={48}
+            clickable={false}
+          />
+          <div style={{ minWidth: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text)' }}>
+                {u.displayName}
+              </span>
+              <Badge variant="default">{u.role}</Badge>
+            </div>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
+              @{u.username} • {u.friendCount ?? 0} bạn bè • {u.followersCount ?? 0} người theo dõi
+            </div>
+            {u.bio && (
+              <div
+                style={{
+                  fontSize: '0.8125rem',
+                  color: 'var(--color-text-subtle)',
+                  marginTop: '0.2rem',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {u.bio}
+              </div>
+            )}
+          </div>
+        </div>
+        {isSelf ? (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={(e) => {
+              e.stopPropagation();
+              navigate('/profile');
+            }}
+          >
+            Trang cá nhân
+          </Button>
+        ) : (
+          <FriendActionButton
+            targetUserId={u.id}
+            friendshipStatus={effectiveStatus}
+            friendRequestId={effectiveRequestId}
+            displayName={u.displayName}
+            size="sm"
+            onStatusChange={(nextStatus, nextRequestId) => {
+              setFriendOverrides((prev) => ({
+                ...prev,
+                [u.id]: { status: nextStatus, requestId: nextRequestId ?? null },
+              }));
+            }}
+          />
+        )}
+      </div>
+    );
+  };
 
   const renderProductCard = (p: ProductSearchDto) => (
     <div

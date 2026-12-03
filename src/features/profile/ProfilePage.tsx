@@ -2,10 +2,12 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  Bot,
   Camera,
   Edit3,
   UserCheck,
   UserPlus,
+  Users,
   Calendar,
   Grid,
   Heart,
@@ -14,10 +16,13 @@ import {
   Copy,
   Check,
   KeyRound,
+  X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { authService, chatService, userService } from '../../services/api/services';
+import { authService, chatService, friendsService, userService } from '../../services/api/services';
 import { UserAvatar } from '../../components/common/UserAvatar';
+import { FriendActionButton } from '../../components/common/FriendActionButton';
+import { AutoReplySettingsModal } from '../chat/components/AutoReplySettingsModal';
 import { SafeImage } from '../../components/common/SafeImage';
 import { SafeVideo } from '../../components/common/SafeVideo';
 import { Badge } from '../../components/ui/Badge';
@@ -29,8 +34,9 @@ import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { formatDate } from '../../utils/formatters';
+import { invalidateFriendshipQueries } from '../../utils/friendshipHelper';
 import { ActiveSessionsPanel } from './ActiveSessionsPanel';
-import type { PostDto, PublicUserProfileDto, UserDto } from '../../types';
+import type { FriendDto, FriendRequestDto, FriendshipStatus, PostDto, PublicUserProfileDto, UserDto } from '../../types';
 
 export const ProfilePage: React.FC = () => {
   const { userId: routeUserId } = useParams<{ userId?: string }>();
@@ -46,9 +52,15 @@ export const ProfilePage: React.FC = () => {
   const [displayNameInput, setDisplayNameInput] = useState('');
   const [bioInput, setBioInput] = useState('');
   const [isFollowListOpen, setIsFollowListOpen] = useState(false);
-  const [followListType, setFollowListType] = useState<'followers' | 'following'>('followers');
+  const [followListType, setFollowListType] = useState<'friends' | 'followers' | 'following' | 'requests'>('friends');
+  const [isAutoReplyOpen, setIsAutoReplyOpen] = useState(false);
   const [isCopiedId, setIsCopiedId] = useState(false);
   const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
+  const [friendshipOverride, setFriendshipOverride] = useState<{
+    status: FriendshipStatus;
+    requestId?: string | null;
+  } | null>(null);
+  const [requestActionId, setRequestActionId] = useState<string | null>(null);
 
   // Change password modal state
   const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
@@ -98,7 +110,13 @@ export const ProfilePage: React.FC = () => {
     enabled: !!targetUserId,
   });
 
-  // Query followers / following for modal
+  // Query friends / followers / following / incoming requests for modal
+  const { data: friendsData, isLoading: isLoadingFriends } = useQuery({
+    queryKey: ['friends', targetUserId],
+    queryFn: () => friendsService.getFriends({ userId: targetUserId, page: 1, pageSize: 50 }),
+    enabled: isFollowListOpen && followListType === 'friends' && !!targetUserId,
+  });
+
   const { data: followersData, isLoading: isLoadingFollowers } = useQuery({
     queryKey: ['user-followers', targetUserId],
     queryFn: () => userService.getFollowers(targetUserId!),
@@ -111,6 +129,12 @@ export const ProfilePage: React.FC = () => {
     enabled: isFollowListOpen && followListType === 'following' && !!targetUserId,
   });
 
+  const { data: incomingRequestsData, isLoading: isLoadingRequests } = useQuery({
+    queryKey: ['friends-incoming'],
+    queryFn: () => friendsService.getIncomingRequests({ page: 1, pageSize: 50 }),
+    enabled: isOwnProfile && (isFollowListOpen && followListType === 'requests'),
+  });
+
   // Query active sessions (own profile only)
   const {
     data: sessionsData = [],
@@ -121,6 +145,10 @@ export const ProfilePage: React.FC = () => {
     queryFn: authService.getSessions,
     enabled: isOwnProfile,
   });
+
+  useEffect(() => {
+    setFriendshipOverride(null);
+  }, [targetUserId]);
 
   useEffect(() => {
     if (profileData && isOwnProfile) {
@@ -299,9 +327,34 @@ export const ProfilePage: React.FC = () => {
   // Normalize counts and fields across UserDto and PublicUserProfileDto
   const followersCount = (profileData as any).followerCount ?? (profileData as any).followersCount ?? 0;
   const followingCount = (profileData as any).followingCount ?? 0;
+  const friendCount = (profileData as any).friendCount ?? 0;
   const postsCount = (profileData as any).postCount ?? (profileData as any).postsCount ?? postsData?.totalCount ?? 0;
   const isFollowing = (profileData as any).isFollowing ?? false;
+  const friendshipStatus: FriendshipStatus =
+    friendshipOverride?.status ?? (profileData as any).friendshipStatus ?? 'None';
+  const friendRequestId: string | null =
+    friendshipOverride !== null
+      ? (friendshipOverride.requestId ?? null)
+      : ((profileData as any).friendRequestId ?? null);
   const role = (profileData as any).role;
+
+  const handleIncomingRequestAction = async (friendshipId: string, action: 'accept' | 'reject') => {
+    if (requestActionId) return;
+    setRequestActionId(friendshipId);
+    try {
+      if (action === 'accept') {
+        await friendsService.acceptRequest(friendshipId);
+      } else {
+        await friendsService.rejectRequest(friendshipId);
+      }
+      invalidateFriendshipQueries(queryClient);
+      refetchProfile();
+    } catch (err: any) {
+      alert(err?.response?.data?.message || err?.message || 'Không thể xử lý lời mời kết bạn.');
+    } finally {
+      setRequestActionId(null);
+    }
+  };
 
   const posts = postsData?.items || [];
 
@@ -441,11 +494,12 @@ export const ProfilePage: React.FC = () => {
               <span>Tham gia từ {profileData.createdAt ? formatDate(profileData.createdAt) : 'Gần đây'}</span>
             </div>
 
-            {/* Counts (Posts, Followers, Following) */}
+            {/* Counts (Posts, Friends, Followers, Following) */}
             <div
               style={{
                 display: 'flex',
                 gap: '2rem',
+                flexWrap: 'wrap',
                 marginTop: '1.25rem',
                 justifyContent: 'center',
                 paddingTop: '1rem',
@@ -457,6 +511,19 @@ export const ProfilePage: React.FC = () => {
                   {postsCount}
                 </span>
                 <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>Bài viết</span>
+              </div>
+
+              <div
+                style={{ textAlign: 'center', cursor: 'pointer' }}
+                onClick={() => {
+                  setFollowListType('friends');
+                  setIsFollowListOpen(true);
+                }}
+              >
+                <span style={{ fontSize: '1.25rem', fontWeight: 700, color: 'var(--color-primary)', display: 'block' }}>
+                  {friendCount}
+                </span>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>Bạn bè</span>
               </div>
 
               <div
@@ -505,6 +572,25 @@ export const ProfilePage: React.FC = () => {
                   <Button
                     variant="outline"
                     size="sm"
+                    onClick={() => {
+                      setFollowListType('friends');
+                      setIsFollowListOpen(true);
+                    }}
+                  >
+                    <Users size={16} />
+                    <span>Bạn bè ({friendCount})</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsAutoReplyOpen(true)}
+                  >
+                    <Bot size={16} />
+                    <span>Tin nhắn tự động</span>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={handleOpenChangePassword}
                   >
                     <KeyRound size={16} />
@@ -513,6 +599,20 @@ export const ProfilePage: React.FC = () => {
                 </>
               ) : (
                 <>
+                  <FriendActionButton
+                    targetUserId={profileData.id}
+                    friendshipStatus={friendshipStatus}
+                    friendRequestId={friendRequestId}
+                    displayName={profileData.displayName}
+                    size="sm"
+                    acceptLabel="Chấp nhận kết bạn"
+                    showRejectWhenReceived={true}
+                    onStatusChange={(nextStatus, nextRequestId) => {
+                      setFriendshipOverride({ status: nextStatus, requestId: nextRequestId ?? null });
+                      refetchProfile();
+                    }}
+                  />
+
                   {isFollowing ? (
                     <Button
                       variant="outline"
@@ -525,7 +625,7 @@ export const ProfilePage: React.FC = () => {
                     </Button>
                   ) : (
                     <Button
-                      variant="primary"
+                      variant="outline"
                       size="sm"
                       onClick={() => followMutation.mutate(profileData.id)}
                       isLoading={followMutation.isPending}
@@ -713,19 +813,151 @@ export const ProfilePage: React.FC = () => {
         </form>
       </Modal>
 
-      {/* Followers / Following List Modal */}
+      {/* Friends / Followers / Following Connections Modal */}
       <Modal
         isOpen={isFollowListOpen}
         onClose={() => setIsFollowListOpen(false)}
-        title={followListType === 'followers' ? 'Danh sách người theo dõi' : 'Danh sách đang theo dõi'}
+        title={
+          followListType === 'friends'
+            ? 'Danh sách bạn bè'
+            : followListType === 'requests'
+              ? 'Lời mời kết bạn'
+              : followListType === 'followers'
+                ? 'Danh sách người theo dõi'
+                : 'Danh sách đang theo dõi'
+        }
+        maxWidth="540px"
       >
+        <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '1rem', borderBottom: '1px solid var(--color-border)', paddingBottom: '0.75rem' }}>
+          {(
+            [
+              { id: 'friends', label: `Bạn bè (${friendCount})` },
+              { id: 'followers', label: `Người theo dõi (${followersCount})` },
+              { id: 'following', label: `Đang theo dõi (${followingCount})` },
+              ...(isOwnProfile ? [{ id: 'requests', label: 'Lời mời kết bạn' }] : []),
+            ] as { id: 'friends' | 'followers' | 'following' | 'requests'; label: string }[]
+          ).map((tab) => (
+            <Button
+              key={tab.id}
+              type="button"
+              variant={followListType === tab.id ? 'primary' : 'ghost'}
+              size="sm"
+              onClick={() => setFollowListType(tab.id)}
+            >
+              {tab.label}
+            </Button>
+          ))}
+        </div>
+
         <div style={{ maxHeight: '400px', overflowY: 'auto' }}>
-          {followListType === 'followers' ? (
-            isLoadingFollowers ? (
-              <LoadingState message="Đang tải người theo dõi..." />
-            ) : followersData?.items && followersData.items.length > 0 ? (
+          {followListType === 'requests' ? (
+            isLoadingRequests ? (
+              <LoadingState message="Đang tải lời mời kết bạn..." />
+            ) : incomingRequestsData?.items && incomingRequestsData.items.length > 0 ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {followersData.items.map((u: UserDto) => (
+                {incomingRequestsData.items.map((req: FriendRequestDto) => {
+                  const reqId = req.id;
+                  const uid = req.user?.id ?? req.requesterId ?? '';
+                  const uname = req.user?.username ?? '';
+                  const dname = req.user?.displayName ?? uname;
+                  const avatar = req.user?.avatarUrl ?? null;
+
+                  return (
+                    <div
+                      key={reqId}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '0.75rem',
+                        padding: '0.5rem 0',
+                        borderBottom: '1px solid var(--color-border)',
+                      }}
+                    >
+                      <div
+                        onClick={() => {
+                          if (!uid) return;
+                          setIsFollowListOpen(false);
+                          navigate(`/users/${uid}`);
+                        }}
+                        style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', cursor: uid ? 'pointer' : 'default', minWidth: 0 }}
+                      >
+                        <UserAvatar
+                          avatarUrl={avatar}
+                          displayName={dname || uname}
+                          size={36}
+                          clickable={false}
+                        />
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--color-text)' }}>
+                            {dname}
+                          </div>
+                          {uname && (
+                            <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                              @{uname}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.375rem', flexShrink: 0 }}>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="sm"
+                          isLoading={requestActionId === reqId}
+                          disabled={!!requestActionId}
+                          onClick={() => handleIncomingRequestAction(reqId, 'accept')}
+                        >
+                          <Check size={14} />
+                          <span>Chấp nhận</span>
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          disabled={!!requestActionId}
+                          onClick={() => handleIncomingRequestAction(reqId, 'reject')}
+                        >
+                          <X size={14} />
+                          <span>Từ chối</span>
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <EmptyState title="Trống" description="Không có lời mời kết bạn nào." />
+            )
+          ) : (() => {
+            const activeLoading =
+              followListType === 'friends'
+                ? isLoadingFriends
+                : followListType === 'followers'
+                  ? isLoadingFollowers
+                  : isLoadingFollowing;
+            const activeItems =
+              followListType === 'friends'
+                ? friendsData?.items
+                : followListType === 'followers'
+                  ? followersData?.items
+                  : followingData?.items;
+            const emptyMsg =
+              followListType === 'friends'
+                ? 'Chưa có bạn bè nào.'
+                : followListType === 'followers'
+                  ? 'Chưa có người theo dõi nào.'
+                  : 'Chưa theo dõi ai.';
+
+            if (activeLoading) {
+              return <LoadingState message="Đang tải danh sách..." />;
+            }
+            if (!activeItems || activeItems.length === 0) {
+              return <EmptyState title="Trống" description={emptyMsg} />;
+            }
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                {activeItems.map((u: UserDto | FriendDto) => (
                   <div
                     key={u.id}
                     onClick={() => {
@@ -760,55 +992,18 @@ export const ProfilePage: React.FC = () => {
                   </div>
                 ))}
               </div>
-            ) : (
-              <EmptyState title="Trống" description="Chưa có người theo dõi nào." />
-            )
-          ) : (
-            isLoadingFollowing ? (
-              <LoadingState message="Đang tải danh sách..." />
-            ) : followingData?.items && followingData.items.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                {followingData.items.map((u: UserDto) => (
-                  <div
-                    key={u.id}
-                    onClick={() => {
-                      setIsFollowListOpen(false);
-                      navigate(`/users/${u.id}`);
-                    }}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '0.5rem 0',
-                      borderBottom: '1px solid var(--color-border)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                      <UserAvatar
-                        avatarUrl={u.avatarUrl}
-                        displayName={u.displayName || u.username}
-                        size={36}
-                        clickable={false}
-                      />
-                      <div>
-                        <div style={{ fontWeight: 600, fontSize: '0.875rem', color: 'var(--color-text)' }}>
-                          {u.displayName}
-                        </div>
-                        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
-                          @{u.username}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <EmptyState title="Trống" description="Chưa theo dõi ai." />
-            )
-          )}
+            );
+          })()}
         </div>
       </Modal>
+
+      {/* Auto-Reply Settings Modal (own profile only) */}
+      {isOwnProfile && (
+        <AutoReplySettingsModal
+          isOpen={isAutoReplyOpen}
+          onClose={() => setIsAutoReplyOpen(false)}
+        />
+      )}
 
       {/* Change Password Modal */}
       <Modal

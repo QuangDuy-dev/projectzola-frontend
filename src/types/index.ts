@@ -65,6 +65,8 @@ export interface UserSessionDto {
   isCurrent: boolean;
 }
 
+export type FriendshipStatus = 'None' | 'PendingSent' | 'PendingReceived' | 'Accepted';
+
 export interface UserDto {
   id: string;
   username: string;
@@ -75,6 +77,9 @@ export interface UserDto {
   followersCount: number;
   followingCount: number;
   postsCount: number;
+  friendCount?: number;
+  friendshipStatus?: FriendshipStatus;
+  friendRequestId?: string | null;
   isFollowing?: boolean;
   createdAt?: string;
 }
@@ -88,8 +93,57 @@ export interface PublicUserProfileDto {
   followerCount: number;
   followingCount: number;
   postCount: number;
+  friendCount?: number;
+  friendshipStatus?: FriendshipStatus;
+  friendRequestId?: string | null;
   isFollowing: boolean;
   createdAt: string;
+}
+
+export interface FriendUserSummaryDto {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
+}
+
+export interface FriendDto {
+  id: string;
+  username: string;
+  displayName: string;
+  avatarUrl?: string | null;
+  bio?: string | null;
+  friendCount: number;
+  followerCount: number;
+  followingCount: number;
+  isFollowing: boolean;
+  friendshipStatus: FriendshipStatus;
+  friendRequestId?: string | null;
+  acceptedAt?: string | null;
+  createdAt: string;
+}
+
+export interface FriendRequestDto {
+  id: string;
+  requesterId: string;
+  addresseeId: string;
+  status: 'Pending' | 'Accepted' | string;
+  friendshipStatus?: FriendshipStatus;
+  createdAt: string;
+  acceptedAt?: string | null;
+  user?: FriendUserSummaryDto | null;
+}
+
+export type AutoReplyAudience = 'All' | 'FriendsOnly' | 'StrangersOnly';
+
+export interface AutoReplySettings {
+  enableFirstMessageReply: boolean;
+  firstMessageContent: string | null;
+  enableOfflineReply: boolean;
+  offlineMessageContent: string | null;
+  offlineCooldownMinutes: number;
+  audience: AutoReplyAudience;
 }
 
 export interface UpdateUserRequest {
@@ -554,6 +608,7 @@ export interface MessageDto {
   isPinned?: boolean;
   pinnedById?: string | null;
   pinnedAt?: string | null;
+  isAutoReply?: boolean;
   attachments?: MessageAttachmentDto[];
   reactions?: MessageReactionSummaryDto[];
   poll?: ChatPollDto | null;
@@ -573,6 +628,9 @@ export interface ConversationDto {
   pinnedCount?: number;
   mutedUntil?: string | null;
   currentUserRole?: MemberRole | null;
+  isFriend?: boolean;
+  friendshipStatus?: FriendshipStatus;
+  friendRequestId?: string | null;
   members: ConversationMemberDto[];
   lastMessage?: MessageDto | null;
   unreadCount: number;
@@ -648,7 +706,7 @@ export interface OnlineFriendDto {
   avatarUrl?: string | null;
   isOnline: boolean;
   lastSeenAt?: string | null;
-  relationship: 'MutualFollow' | 'DirectContact' | string;
+  relationship: 'Friend' | 'MutualFollow' | 'DirectContact' | string;
 }
 
 export interface UserPresenceStatusDto {
@@ -770,9 +828,18 @@ export interface UserPresenceDto {
 // 10. NOTIFICATIONS
 // ==========================================
 
+export type NotificationType =
+  | 'OrderUpdate'
+  | 'PostLike'
+  | 'PostComment'
+  | 'NewFollower'
+  | 'FriendRequestReceived'
+  | 'FriendRequestAccepted'
+  | string;
+
 export interface NotificationDto {
   id: string;
-  type: string;
+  type: NotificationType;
   title: string;
   content: string;
   relatedEntityId?: string | null;
@@ -872,6 +939,9 @@ export interface UserSearchDto {
   bio?: string | null;
   role: string;
   followersCount: number;
+  friendCount?: number;
+  friendshipStatus?: FriendshipStatus;
+  friendRequestId?: string | null;
   isFollowing?: boolean;
 }
 

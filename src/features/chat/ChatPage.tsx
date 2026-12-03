@@ -22,6 +22,8 @@ import {
   ChevronLeft,
   Phone,
   Video,
+  Bot,
+  ShieldAlert,
 } from 'lucide-react';
 import { useConversationMessages, useConversations, usePinnedMessages } from '../../hooks/useChat';
 import { useAuth } from '../../hooks/useAuth';
@@ -31,12 +33,15 @@ import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
 import { UserAvatar } from '../../components/common/UserAvatar';
+import { FriendActionButton } from '../../components/common/FriendActionButton';
 import { LoadingState } from '../../components/common/LoadingState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { formatDateTime, formatRelativeTime } from '../../utils/formatters';
+import { isStrangerDirectChat, shouldShowDirectPresence } from '../../utils/friendshipHelper';
 import { usePresence } from '../../hooks/usePresence';
 import { OnlineFriendsBar } from './components/OnlineFriendsBar';
 import { CreateGroupModal } from './components/CreateGroupModal';
+import { AutoReplySettingsModal } from './components/AutoReplySettingsModal';
 import { GroupInfoPanel } from './components/GroupInfoPanel';
 import { PinnedMessagesBar } from './components/PinnedMessagesBar';
 import { ReplyPreviewBar } from './components/ReplyPreviewBar';
@@ -84,6 +89,7 @@ export const ChatPage: React.FC = () => {
   const [newChatError, setNewChatError] = useState<string | null>(null);
   const [isSignalRConnected, setIsSignalRConnected] = useState(chatHubClient.isConnected());
   const [isCreatePollOpen, setIsCreatePollOpen] = useState(false);
+  const [isAutoReplyModalOpen, setIsAutoReplyModalOpen] = useState(false);
   const [isMobile, setIsMobile] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
 
   useEffect(() => {
@@ -698,6 +704,15 @@ export const ChatPage: React.FC = () => {
             <Button
               variant="outline"
               size="sm"
+              onClick={() => setIsAutoReplyModalOpen(true)}
+              title="Cài đặt tin nhắn tự động"
+              aria-label="Cài đặt tin nhắn tự động"
+            >
+              <Bot size={15} />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => setIsCreateGroupModalOpen(true)}
               title="Tạo nhóm trò chuyện"
             >
@@ -729,7 +744,8 @@ export const ChatPage: React.FC = () => {
             conversations.map((conv) => {
               const partner = conv.members.find((m) => m.userId !== user?.id) || conv.members[0];
               const isSelected = conv.id === selectedConvId;
-              const isPartnerOnline = partner?.userId ? isOnline(partner.userId) : false;
+              const showPresence = shouldShowDirectPresence(conv);
+              const isPartnerOnline = showPresence && partner?.userId ? isOnline(partner.userId) : false;
 
               return (
                 <div
@@ -870,7 +886,7 @@ export const ChatPage: React.FC = () => {
                     size={36}
                     clickable={false}
                   />
-                  {otherMember?.userId && isOnline(otherMember.userId) && (
+                  {shouldShowDirectPresence(currentConv) && otherMember?.userId && isOnline(otherMember.userId) && (
                     <span
                       style={{
                         position: 'absolute',
@@ -905,7 +921,7 @@ export const ChatPage: React.FC = () => {
                       <span>{isSignalRConnected ? '●' : '○'}</span>
                       <span>{isSignalRConnected ? 'Realtime' : 'Đang kết nối lại...'}</span>
                     </span>
-                    {currentConv?.type !== 'Group' && otherMember?.userId && (
+                    {shouldShowDirectPresence(currentConv) && otherMember?.userId && (
                       <span style={{ fontSize: '0.6875rem', color: isOnline(otherMember.userId) ? 'var(--color-success)' : 'var(--color-text-muted)' }}>
                         {isOnline(otherMember.userId)
                           ? '• Đang hoạt động'
@@ -1023,6 +1039,57 @@ export const ChatPage: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {/* Stranger Warning Banner for non-friend Direct chats */}
+            {isStrangerDirectChat(currentConv) && otherMember?.userId && (
+              <div
+                role="status"
+                style={{
+                  padding: '0.75rem 1.25rem',
+                  backgroundColor: 'var(--color-warning-bg, #fffbeb)',
+                  borderBottom: '1px solid var(--color-warning-border, #fde68a)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '0.75rem',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0, flex: 1 }}>
+                  <ShieldAlert size={18} color="var(--color-warning, #f59e0b)" style={{ flexShrink: 0 }} />
+                  <span style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--color-text)' }}>
+                    <strong>Người lạ</strong> — Hai bạn chưa kết bạn. Hãy cẩn trọng khi chia sẻ thông tin cá nhân.
+                  </span>
+                </div>
+                <FriendActionButton
+                  targetUserId={otherMember.userId}
+                  friendshipStatus={currentConv.friendshipStatus}
+                  friendRequestId={currentConv.friendRequestId}
+                  displayName={otherMember.displayName}
+                  size="sm"
+                  acceptLabel="Chấp nhận kết bạn"
+                  showRejectWhenReceived={true}
+                  onStatusChange={(nextStatus, nextRequestId) => {
+                    queryClient.setQueryData(['conversations'], (old: any) => {
+                      if (!old?.items) return old;
+                      return {
+                        ...old,
+                        items: old.items.map((c: any) =>
+                          c.id === currentConv.id
+                            ? {
+                                ...c,
+                                isFriend: nextStatus === 'Accepted',
+                                friendshipStatus: nextStatus,
+                                friendRequestId: nextRequestId ?? null,
+                              }
+                            : c
+                        ),
+                      };
+                    });
+                  }}
+                />
+              </div>
+            )}
 
             {/* Pinned Messages Bar */}
             {pinnedMessages && pinnedMessages.length > 0 && (
@@ -1385,8 +1452,27 @@ export const ChatPage: React.FC = () => {
                         </div>
                       )}
 
-                      {/* Timestamp and Pinned badge */}
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', marginTop: '0.25rem' }}>
+                      {/* Timestamp, Auto-Reply badge, and Pinned badge */}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem', marginTop: '0.25rem', flexWrap: 'wrap' }}>
+                        {msg.isAutoReply && !msg.isDeleted && (
+                          <span
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '3px',
+                              fontSize: '0.625rem',
+                              padding: '1px 6px',
+                              borderRadius: 'var(--radius-full)',
+                              backgroundColor: 'var(--color-surface-hover)',
+                              border: '1px solid var(--color-border-strong)',
+                              color: 'var(--color-text-muted)',
+                              fontWeight: 600,
+                            }}
+                          >
+                            <Bot size={10} />
+                            <span>Tin nhắn tự động</span>
+                          </span>
+                        )}
                         {msg.isPinned && (
                           <span
                             style={{
@@ -1810,6 +1896,12 @@ export const ChatPage: React.FC = () => {
         isOpen={isCreatePollOpen}
         onClose={() => setIsCreatePollOpen(false)}
         onSubmit={handleCreatePoll}
+      />
+
+      {/* Auto-Reply Settings Modal */}
+      <AutoReplySettingsModal
+        isOpen={isAutoReplyModalOpen}
+        onClose={() => setIsAutoReplyModalOpen(false)}
       />
     </div>
   );

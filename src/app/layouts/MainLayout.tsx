@@ -665,10 +665,9 @@ export const MainLayout: React.FC = () => {
                   width: '32px',
                   height: '32px',
                   borderRadius: '10px',
-                  backgroundColor: 'var(--accent-primary)',
-                  color: 'var(--accent-primary-text)',
-                  fontWeight: 700,
-                  fontSize: '0.95rem',
+                  backgroundColor: 'transparent',
+                  border: 'none',
+                  padding: 0,
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -676,7 +675,7 @@ export const MainLayout: React.FC = () => {
                   cursor: 'pointer',
                 }}
               >
-                Z
+                <img src="/brand/icon.svg" alt="Zola.vn" style={{ width: '30px', height: '30px', objectFit: 'contain' }} />
               </button>
               <span style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-muted)' }}>
                 Zola.vn
@@ -1324,22 +1323,7 @@ export const MainLayout: React.FC = () => {
                 }}
               >
                 <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <div
-                    style={{
-                      width: '34px',
-                      height: '34px',
-                      borderRadius: '11px',
-                      backgroundColor: 'var(--accent-primary)',
-                      color: 'var(--accent-primary-text)',
-                      fontWeight: 700,
-                      fontSize: '1rem',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    Z
-                  </div>
+                  <img src="/brand/icon.svg" alt="Zola.vn" style={{ width: '32px', height: '32px', objectFit: 'contain' }} />
                   <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
                     Zola.vn
                   </span>
@@ -1620,22 +1604,7 @@ export const MainLayout: React.FC = () => {
             onClick={() => navigate('/feed')}
             style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer' }}
           >
-            <div
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '10px',
-                backgroundColor: 'var(--accent-primary)',
-                color: 'var(--accent-primary-text)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-                fontSize: '1.05rem',
-              }}
-            >
-              Z
-            </div>
+            <img src="/brand/icon.svg" alt="Zola.vn" style={{ width: '30px', height: '30px', objectFit: 'contain' }} />
             <span style={{ fontWeight: 700, fontSize: '1.05rem', color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
               Zola.vn
             </span>
@@ -1783,21 +1752,7 @@ export const MainLayout: React.FC = () => {
       >
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-subtle)', marginBottom: '0.5rem' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <div
-              style={{
-                width: '30px',
-                height: '30px',
-                borderRadius: '10px',
-                backgroundColor: 'var(--accent-primary)',
-                color: 'var(--accent-primary-text)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontWeight: 700,
-              }}
-            >
-              Z
-            </div>
+            <img src="/brand/icon.svg" alt="Zola.vn" style={{ width: '28px', height: '28px', objectFit: 'contain' }} />
             <span style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--text-primary)' }}>Zola.vn</span>
           </div>
           <button type="button" onClick={() => setSidebarOpen(false)} style={{ padding: '0.25rem', color: 'var(--text-muted)' }}>

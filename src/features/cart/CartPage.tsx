@@ -21,6 +21,23 @@ const softCardStyle: React.CSSProperties = {
   boxShadow: 'var(--shadow-soft, var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.03)))',
 };
 
+function calculateShopShippingFee(shippingAddress: string, totalItemCount: number): number {
+  const addr = (shippingAddress || '').trim().toLowerCase();
+  const isInnerCity =
+    addr.includes('hồ chí minh') ||
+    addr.includes('ho chi minh') ||
+    addr.includes('tp.hcm') ||
+    addr.includes('tphcm') ||
+    addr.includes('hà nội') ||
+    addr.includes('ha noi') ||
+    addr.includes('đà nẵng') ||
+    addr.includes('da nang');
+
+  const baseFee = isInnerCity ? 15000 : 30000;
+  const surcharge = Math.min(20000, Math.max(0, totalItemCount - 1) * 3000);
+  return baseFee + surcharge;
+}
+
 export const CartPage: React.FC = () => {
   const navigate = useNavigate();
   const {
@@ -270,19 +287,33 @@ export const CartPage: React.FC = () => {
             <div
               style={{
                 display: 'flex',
-                justifyContent: 'flex-end',
+                justifyContent: 'space-between',
                 alignItems: 'center',
                 gap: '0.5rem',
+                flexWrap: 'wrap',
                 borderTop: '1px solid var(--border-subtle, #DCDFD9)',
                 marginTop: '1rem',
                 paddingTop: '0.85rem',
                 fontSize: '0.875rem',
               }}
             >
-              <span style={{ color: 'var(--text-muted, #6B7280)' }}>Tổng tiền shop:</span>
-              <strong style={{ color: 'var(--text-primary, #111827)', fontSize: '1.05rem', fontVariantNumeric: 'tabular-nums' }}>
-                {formatCurrencyVnd(group.shopTotal)}
-              </strong>
+              <span style={{ color: 'var(--text-muted, #6B7280)' }}>
+                Phí ship dự kiến:{' '}
+                <strong style={{ color: 'var(--text-primary, #111827)', fontVariantNumeric: 'tabular-nums' }}>
+                  {formatCurrencyVnd(
+                    calculateShopShippingFee(
+                      shippingAddress,
+                      group.items.reduce((sum, it) => sum + it.quantity, 0)
+                    )
+                  )}
+                </strong>
+              </span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <span style={{ color: 'var(--text-muted, #6B7280)' }}>Tiền hàng shop:</span>
+                <strong style={{ color: 'var(--text-primary, #111827)', fontSize: '1.05rem', fontVariantNumeric: 'tabular-nums' }}>
+                  {formatCurrencyVnd(group.shopTotal)}
+                </strong>
+              </div>
             </div>
           </Card>
         ))}
@@ -290,6 +321,17 @@ export const CartPage: React.FC = () => {
 
       {/* Cart Summary & Voucher + Checkout bar */}
       {(() => {
+        const totalShippingFee = cart.shopGroups.reduce(
+          (sum, g) =>
+            sum +
+            calculateShopShippingFee(
+              shippingAddress,
+              g.items.reduce((s, it) => s + it.quantity, 0)
+            ),
+          0
+        );
+        const totalBeforeDiscount = cart.totalPrice + totalShippingFee;
+
         const computeDiscount = (v: VoucherDto | null, total: number) => {
           if (!v || total < v.minOrderAmount) return 0;
           if (v.discountType === 'Percent') {
@@ -300,9 +342,9 @@ export const CartPage: React.FC = () => {
         };
 
         const activeVoucher =
-          appliedVoucher && cart.totalPrice >= appliedVoucher.minOrderAmount ? appliedVoucher : null;
-        const discountAmount = computeDiscount(activeVoucher, cart.totalPrice);
-        const finalTotal = Math.max(0, cart.totalPrice - discountAmount);
+          appliedVoucher && totalBeforeDiscount >= appliedVoucher.minOrderAmount ? appliedVoucher : null;
+        const discountAmount = computeDiscount(activeVoucher, totalBeforeDiscount);
+        const finalTotal = Math.max(0, totalBeforeDiscount - discountAmount);
 
         const applyVoucherByCode = async (rawCode: string) => {
           const code = rawCode.trim().toUpperCase();
@@ -313,7 +355,7 @@ export const CartPage: React.FC = () => {
           setIsValidatingVoucher(true);
           setVoucherError(null);
           try {
-            const res = await voucherService.validate(code, cart.totalPrice);
+            const res = await voucherService.validate(code, totalBeforeDiscount);
             setAppliedVoucher(res.voucher);
             setVoucherInput(res.voucher.code);
           } catch (err: any) {
@@ -436,7 +478,8 @@ export const CartPage: React.FC = () => {
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
                 <span style={{ fontSize: '0.875rem', color: 'var(--text-muted, #6B7280)' }}>
-                  Tạm tính: <strong style={{ color: 'var(--text-primary, #111827)' }}>{formatCurrencyVnd(cart.totalPrice)}</strong>
+                  Tiền hàng: <strong style={{ color: 'var(--text-primary, #111827)' }}>{formatCurrencyVnd(cart.totalPrice)}</strong>
+                  {' · '}Phí ship: <strong style={{ color: 'var(--text-primary, #111827)' }}>{formatCurrencyVnd(totalShippingFee)}</strong>
                   {discountAmount > 0 && (
                     <> · Giảm voucher: <strong style={{ color: 'var(--color-success, #16A34A)' }}>-{formatCurrencyVnd(discountAmount)}</strong></>
                   )}

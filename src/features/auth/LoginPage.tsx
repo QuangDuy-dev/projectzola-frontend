@@ -191,24 +191,16 @@ export const LoginPage: React.FC = () => {
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
-          <div
+          <img
+            src="/brand/icon.svg"
+            alt="Zola.vn"
             style={{
-              width: '50px',
-              height: '50px',
-              borderRadius: '16px',
-              backgroundColor: 'var(--accent-primary)',
-              color: 'var(--accent-primary-text)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: '1.45rem',
+              width: '52px',
+              height: '52px',
+              objectFit: 'contain',
               marginBottom: '0.85rem',
-              boxShadow: 'var(--shadow-soft)',
             }}
-          >
-            Z
-          </div>
+          />
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
             Đăng nhập Zola.vn
           </h2>

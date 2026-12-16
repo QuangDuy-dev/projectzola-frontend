@@ -173,24 +173,16 @@ export const RegisterPage: React.FC = () => {
         }}
       >
         <div style={{ textAlign: 'center', marginBottom: '1.15rem' }}>
-          <div
+          <img
+            src="/brand/icon.svg"
+            alt="Zola.vn"
             style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '14px',
-              backgroundColor: 'var(--accent-primary)',
-              color: 'var(--accent-primary-text)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontWeight: 700,
-              fontSize: '1.3rem',
+              width: '48px',
+              height: '48px',
+              objectFit: 'contain',
               marginBottom: '0.6rem',
-              boxShadow: 'var(--shadow-soft)',
             }}
-          >
-            Z
-          </div>
+          />
           <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
             Tạo tài khoản mới
           </h2>

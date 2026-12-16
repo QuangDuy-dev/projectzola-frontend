@@ -29,30 +29,15 @@ const softCardStyle: React.CSSProperties = {
 };
 
 function loadProductReviews(productId: string): ProductReview[] {
-  const defaultReviews: ProductReview[] = [
-    {
-      id: 'seed-rev-1',
-      authorName: 'Minh Anh',
-      rating: 5,
-      comment: 'Sản phẩm chính hãng, đóng gói cẩn thận và giao hàng rất nhanh!',
-      createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-    {
-      id: 'seed-rev-2',
-      authorName: 'Hoàng Nam',
-      rating: 5,
-      comment: 'Chất lượng đúng mô tả, nhân viên shop tư vấn nhiệt tình.',
-      createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
-    },
-  ];
-  if (typeof localStorage === 'undefined') return defaultReviews;
+  if (typeof localStorage === 'undefined') return [];
   try {
     const raw = localStorage.getItem(`zola_product_reviews_${productId}`);
-    if (!raw) return defaultReviews;
+    if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) && parsed.length > 0 ? parsed : defaultReviews;
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter((r: ProductReview) => r.id !== 'seed-rev-1' && r.id !== 'seed-rev-2');
   } catch {
-    return defaultReviews;
+    return [];
   }
 }
 
@@ -137,7 +122,7 @@ export const ProductDetailPage: React.FC = () => {
   const avgRating =
     reviews.length > 0
       ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
-      : '5.0';
+      : '0.0';
 
   const images =
     product.images.length > 0
@@ -426,7 +411,9 @@ export const ProductDetailPage: React.FC = () => {
             }}
           >
             <Star size={16} fill="#F59E0B" color="#F59E0B" />
-            <span style={{ fontSize: '0.95rem' }}>{avgRating} / 5.0</span>
+            <span style={{ fontSize: '0.95rem' }}>
+              {reviews.length > 0 ? `${avgRating} / 5.0` : 'Chưa có đánh giá'}
+            </span>
           </div>
         </div>
 
@@ -487,6 +474,11 @@ export const ProductDetailPage: React.FC = () => {
         </form>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {reviews.length === 0 && (
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-muted, #6B7280)', margin: 0, padding: '0.5rem 0' }}>
+              Chưa có đánh giá nào cho sản phẩm này. Hãy là người đầu tiên chia sẻ cảm nhận!
+            </p>
+          )}
           {reviews.map((rev) => (
             <div
               key={rev.id}

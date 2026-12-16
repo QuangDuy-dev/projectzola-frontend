@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bookmark, Check, Edit3, MessageCircle, Send, Share2, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
+import { Bookmark, Check, Edit3, MessageCircle, Send, Share2, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
 import { Modal } from '../../components/ui/Modal';
@@ -21,9 +21,34 @@ export interface PostCardProps {
   onToggleReaction: (postId: string, type: 'Like' | 'Dislike') => Promise<any>;
 }
 
+type CommentReactionType = 'Like' | 'Dislike';
+interface CommentReactionStore {
+  [commentId: string]: {
+    likes: number;
+    dislikes: number;
+    byUser: Record<string, CommentReactionType>;
+  };
+}
+
+const COMMENT_REACTIONS_STORAGE_KEY = 'zola_comment_reactions_v1';
+
+function loadCommentReactions(): CommentReactionStore {
+  if (typeof localStorage === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(COMMENT_REACTIONS_STORAGE_KEY);
+    return raw ? (JSON.parse(raw) as CommentReactionStore) : {};
+  } catch {
+    return {};
+  }
+}
+
 export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) => {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [editingCommentId, setEditingCommentId] = useState<string | null>(null);
+  const [editingCommentText, setEditingCommentText] = useState('');
+  const [commentReactions, setCommentReactions] = useState<CommentReactionStore>(() => loadCommentReactions());
+  const [lightboxImageUrl, setLightboxImageUrl] = useState<string | null>(null);
   const [isEditOpen, setIsEditOpen] = useState(false);
   const [editContent, setEditContent] = useState(post.content);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -32,6 +57,17 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
   const [isSaved, setIsSaved] = useState(() => isPostSaved(currentUser?.id, post.id));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  useEffect(() => {
+    if (!lightboxImageUrl) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setLightboxImageUrl(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [lightboxImageUrl]);
 
   const authorId = post.author?.id || post.userId || '';
   const isAuthor = !!currentUser && authorId.toLowerCase() === currentUser.id.toLowerCase();
@@ -97,6 +133,58 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
     e.preventDefault();
     if (!commentText.trim()) return;
     addCommentMutation.mutate(commentText.trim());
+  };
+
+  const updateCommentMutation = useMutation({
+    mutationFn: ({ commentId, content }: { commentId: string; content: string }) =>
+      commentService.update(commentId, { content }),
+    onSuccess: () => {
+      setEditingCommentId(null);
+      setEditingCommentText('');
+      queryClient.invalidateQueries({ queryKey: ['comments', post.id] });
+    },
+  });
+
+  const deleteCommentMutation = useMutation({
+    mutationFn: (commentId: string) => commentService.delete(commentId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['comments', post.id] });
+      queryClient.invalidateQueries({ queryKey: ['feed', 'social'] });
+    },
+  });
+
+  const handleToggleCommentReaction = (commentId: string, type: CommentReactionType) => {
+    const uid = currentUser?.id || 'guest';
+    setCommentReactions((prev) => {
+      const current = prev[commentId] || { likes: 0, dislikes: 0, byUser: {} };
+      const existing = current.byUser[uid];
+      let likes = current.likes;
+      let dislikes = current.dislikes;
+      const nextByUser = { ...current.byUser };
+
+      if (existing === type) {
+        delete nextByUser[uid];
+        if (type === 'Like') likes = Math.max(0, likes - 1);
+        else dislikes = Math.max(0, dislikes - 1);
+      } else {
+        if (existing === 'Like') likes = Math.max(0, likes - 1);
+        if (existing === 'Dislike') dislikes = Math.max(0, dislikes - 1);
+        nextByUser[uid] = type;
+        if (type === 'Like') likes += 1;
+        else dislikes += 1;
+      }
+
+      const nextStore: CommentReactionStore = {
+        ...prev,
+        [commentId]: { likes, dislikes, byUser: nextByUser },
+      };
+      try {
+        localStorage.setItem(COMMENT_REACTIONS_STORAGE_KEY, JSON.stringify(nextStore));
+      } catch {
+        // ignore storage errors
+      }
+      return nextStore;
+    });
   };
 
   const images = post.media.filter((m) => m.mediaType === 'Image');
@@ -180,14 +268,29 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
           }}
         >
           {images.map((img) => (
-            <div key={img.id} style={{ height: images.length === 1 ? '380px' : '200px', overflow: 'hidden' }}>
+            <div
+              key={img.id}
+              onClick={() => setLightboxImageUrl(img.url)}
+              title="Bấm để xem ảnh phóng to"
+              style={{
+                height: images.length === 1 ? 'auto' : '220px',
+                maxHeight: images.length === 1 ? '580px' : '220px',
+                backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                overflow: 'hidden',
+                cursor: 'zoom-in',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
               <SafeImage
                 src={img.url}
                 alt="post media"
                 style={{
                   width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
+                  height: images.length === 1 ? 'auto' : '100%',
+                  maxHeight: images.length === 1 ? '580px' : '220px',
+                  objectFit: images.length === 1 ? 'contain' : 'cover',
                   transition: 'transform 0.3s var(--ease-out)',
                 }}
               />
@@ -330,6 +433,10 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
               const commenterId = comment.userId;
               const commenterName = comment.displayName || comment.username || comment.authorName || 'Người dùng';
               const commenterAvatar = comment.userAvatarUrl || comment.authorAvatarUrl;
+              const isCommentOwner = !!currentUser && commenterId.toLowerCase() === currentUser.id.toLowerCase();
+              const isEditingThis = editingCommentId === comment.id;
+              const reactionState = commentReactions[comment.id] || { likes: 0, dislikes: 0, byUser: {} };
+              const userCommentReaction = reactionState.byUser[currentUser?.id || 'guest'];
 
               return (
                 <div
@@ -349,8 +456,8 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
                     displayName={commenterName}
                     size={32}
                   />
-                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.125rem' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
                       <span
                         onClick={() => commenterId && navigate(`/users/${commenterId}`)}
                         style={{
@@ -362,13 +469,137 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
                       >
                         {commenterName}
                       </span>
-                      <span style={{ fontSize: '0.6875rem', color: 'var(--color-text-muted)' }}>
-                        {formatRelativeTime(comment.createdAt)}
-                      </span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                        <span style={{ fontSize: '0.6875rem', color: 'var(--color-text-muted)' }}>
+                          {formatRelativeTime(comment.createdAt)}
+                        </span>
+                        {isCommentOwner && !isEditingThis && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditingCommentId(comment.id);
+                                setEditingCommentText(comment.content);
+                              }}
+                              style={{
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                color: 'var(--text-secondary)',
+                                background: 'none',
+                                border: 'none',
+                                padding: 0,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Sửa
+                            </button>
+                            <button
+                              type="button"
+                              disabled={deleteCommentMutation.isPending}
+                              onClick={() => deleteCommentMutation.mutate(comment.id)}
+                              style={{
+                                fontSize: '0.75rem',
+                                fontWeight: 600,
+                                color: 'var(--color-danger, #DC2626)',
+                                background: 'none',
+                                border: 'none',
+                                padding: 0,
+                                cursor: 'pointer',
+                              }}
+                            >
+                              Xóa
+                            </button>
+                          </>
+                        )}
+                      </div>
                     </div>
-                    <p style={{ fontSize: '0.875rem', color: 'var(--color-text)', wordBreak: 'break-word' }}>
-                      {comment.content}
-                    </p>
+
+                    {isEditingThis ? (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!editingCommentText.trim()) return;
+                          updateCommentMutation.mutate({ commentId: comment.id, content: editingCommentText.trim() });
+                        }}
+                        style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', marginTop: '0.25rem' }}
+                      >
+                        <input
+                          type="text"
+                          value={editingCommentText}
+                          onChange={(e) => setEditingCommentText(e.target.value)}
+                          autoFocus
+                          style={{
+                            flex: 1,
+                            padding: '0.35rem 0.65rem',
+                            borderRadius: '8px',
+                            border: '1px solid var(--border-subtle)',
+                            backgroundColor: 'var(--bg-card)',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.8125rem',
+                          }}
+                        />
+                        <Button type="submit" size="sm" isLoading={updateCommentMutation.isPending}>
+                          Lưu
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setEditingCommentId(null);
+                            setEditingCommentText('');
+                          }}
+                        >
+                          Hủy
+                        </Button>
+                      </form>
+                    ) : (
+                      <p style={{ fontSize: '0.875rem', color: 'var(--color-text)', wordBreak: 'break-word', margin: 0 }}>
+                        {comment.content}
+                      </p>
+                    )}
+
+                    {/* Comment Like / Dislike */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginTop: '0.15rem' }}>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCommentReaction(comment.id, 'Like')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          fontSize: '0.75rem',
+                          fontWeight: userCommentReaction === 'Like' ? 700 : 500,
+                          color: userCommentReaction === 'Like' ? 'var(--accent-primary)' : 'var(--text-muted)',
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ThumbsUp size={13} />
+                        <span>Thích{reactionState.likes > 0 ? ` (${reactionState.likes})` : ''}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleToggleCommentReaction(comment.id, 'Dislike')}
+                        style={{
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '0.25rem',
+                          fontSize: '0.75rem',
+                          fontWeight: userCommentReaction === 'Dislike' ? 700 : 500,
+                          color: userCommentReaction === 'Dislike' ? 'var(--color-danger, #DC2626)' : 'var(--text-muted)',
+                          background: 'none',
+                          border: 'none',
+                          padding: 0,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <ThumbsDown size={13} />
+                        <span>Không thích{reactionState.dislikes > 0 ? ` (${reactionState.dislikes})` : ''}</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -428,6 +659,62 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
           </Button>
         </div>
       </Modal>
+
+      {/* Fullscreen Image Lightbox */}
+      {lightboxImageUrl && (
+        <div
+          onClick={() => setLightboxImageUrl(null)}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Xem ảnh phóng to"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 2000,
+            backgroundColor: 'rgba(0, 0, 0, 0.88)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: '1.5rem',
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => setLightboxImageUrl(null)}
+            aria-label="Đóng ảnh"
+            style={{
+              position: 'fixed',
+              top: '18px',
+              right: '18px',
+              width: '40px',
+              height: '40px',
+              borderRadius: '999px',
+              border: '1px solid rgba(255,255,255,0.25)',
+              backgroundColor: 'rgba(20, 27, 41, 0.85)',
+              color: '#FFFFFF',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+              zIndex: 2010,
+            }}
+          >
+            <X size={20} />
+          </button>
+          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '92vw', maxHeight: '90vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <SafeImage
+              src={lightboxImageUrl}
+              alt="Ảnh phóng to"
+              style={{
+                maxWidth: '92vw',
+                maxHeight: '90vh',
+                objectFit: 'contain',
+                borderRadius: '12px',
+              }}
+            />
+          </div>
+        </div>
+      )}
     </Card>
   );
 };

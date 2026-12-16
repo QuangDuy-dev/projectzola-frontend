@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Trash2, ShoppingBag, ArrowRight, Store, CheckCircle } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { Trash2, ShoppingBag, ArrowRight, Store, CheckCircle, Tag, X } from 'lucide-react';
 import { useCart } from '../../hooks/useCart';
+import { voucherService } from '../../services/api/services';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -10,7 +12,7 @@ import { SafeImage } from '../../components/common/SafeImage';
 import { LoadingState } from '../../components/common/LoadingState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { formatCurrencyVnd } from '../../utils/formatters';
-import type { OrderDto } from '../../types';
+import type { OrderDto, VoucherDto } from '../../types';
 
 const softCardStyle: React.CSSProperties = {
   backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
@@ -37,6 +39,15 @@ export const CartPage: React.FC = () => {
   const [shippingAddress, setShippingAddress] = useState('Số 123 Đường Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh');
   const [isCheckoutModalOpen, setIsCheckoutModalOpen] = useState(false);
   const [createdOrders, setCreatedOrders] = useState<OrderDto[] | null>(null);
+  const [voucherInput, setVoucherInput] = useState('');
+  const [appliedVoucher, setAppliedVoucher] = useState<VoucherDto | null>(null);
+  const [voucherError, setVoucherError] = useState<string | null>(null);
+  const [isValidatingVoucher, setIsValidatingVoucher] = useState(false);
+
+  const { data: activeVouchers = [] } = useQuery({
+    queryKey: ['vouchers', 'active'],
+    queryFn: voucherService.getActive,
+  });
 
   if (isLoading) return <LoadingState message="Đang tải giỏ hàng..." />;
 
@@ -69,8 +80,14 @@ export const CartPage: React.FC = () => {
     if (!shippingAddress.trim()) return;
 
     try {
-      const orders = await checkout(shippingAddress.trim());
+      const activeCode =
+        appliedVoucher && cart && cart.totalPrice >= appliedVoucher.minOrderAmount
+          ? appliedVoucher.code
+          : undefined;
+      const orders = await checkout({ shippingAddress: shippingAddress.trim(), voucherCode: activeCode });
       setCreatedOrders(orders);
+      setAppliedVoucher(null);
+      setVoucherInput('');
     } catch {
       // Error handled via checkoutError
     }
@@ -271,48 +288,190 @@ export const CartPage: React.FC = () => {
         ))}
       </div>
 
-      {/* Cart Summary & Checkout bar */}
-      <Card
-        style={{
-          ...softCardStyle,
-          padding: '1.5rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: '1rem',
-        }}
-      >
-        <div>
-          <span style={{ fontSize: '0.875rem', color: 'var(--text-muted, #6B7280)' }}>Tổng thanh toán tất cả các shop:</span>
-          <div
+      {/* Cart Summary & Voucher + Checkout bar */}
+      {(() => {
+        const computeDiscount = (v: VoucherDto | null, total: number) => {
+          if (!v || total < v.minOrderAmount) return 0;
+          if (v.discountType === 'Percent') {
+            const raw = Math.round((total * v.discountValue) / 100);
+            return v.maxDiscountAmount ? Math.min(raw, v.maxDiscountAmount) : raw;
+          }
+          return Math.min(v.discountValue, total);
+        };
+
+        const activeVoucher =
+          appliedVoucher && cart.totalPrice >= appliedVoucher.minOrderAmount ? appliedVoucher : null;
+        const discountAmount = computeDiscount(activeVoucher, cart.totalPrice);
+        const finalTotal = Math.max(0, cart.totalPrice - discountAmount);
+
+        const applyVoucherByCode = async (rawCode: string) => {
+          const code = rawCode.trim().toUpperCase();
+          if (!code) {
+            setVoucherError('Vui lòng nhập mã voucher.');
+            return;
+          }
+          setIsValidatingVoucher(true);
+          setVoucherError(null);
+          try {
+            const res = await voucherService.validate(code, cart.totalPrice);
+            setAppliedVoucher(res.voucher);
+            setVoucherInput(res.voucher.code);
+          } catch (err: any) {
+            setAppliedVoucher(null);
+            setVoucherError(err?.message || `Mã "${code}" không hợp lệ hoặc chưa đủ điều kiện.`);
+          } finally {
+            setIsValidatingVoucher(false);
+          }
+        };
+
+        return (
+          <Card
             style={{
-              fontSize: '1.75rem',
-              fontWeight: 700,
-              color: 'var(--text-primary, #111827)',
-              fontVariantNumeric: 'tabular-nums',
-              letterSpacing: '-0.02em',
+              ...softCardStyle,
+              padding: '1.5rem',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1.1rem',
             }}
           >
-            {formatCurrencyVnd(cart.totalPrice)}
-          </div>
-        </div>
+            {/* Voucher Section */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', fontSize: '0.875rem', fontWeight: 700, color: 'var(--text-primary, #111827)' }}>
+                <Tag size={15} />
+                <span>Voucher giảm giá</span>
+              </div>
 
-        <Button
-          variant="primary"
-          size="lg"
-          onClick={() => setIsCheckoutModalOpen(true)}
-          style={{
-            borderRadius: '9999px',
-            background: 'var(--accent-primary, #141B29)',
-            color: 'var(--accent-primary-text, #FFFFFF)',
-            boxShadow: 'none',
-          }}
-        >
-          Tiến hành đặt hàng
-          <ArrowRight size={18} />
-        </Button>
-      </Card>
+              <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                <input
+                  type="text"
+                  value={voucherInput}
+                  onChange={(e) => setVoucherInput(e.target.value)}
+                  placeholder="Nhập mã voucher..."
+                  style={{
+                    flex: '1 1 220px',
+                    padding: '0.5rem 0.85rem',
+                    borderRadius: '9999px',
+                    border: '1px solid var(--border-subtle, #DCDFD9)',
+                    backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                    color: 'var(--text-primary, #111827)',
+                    fontSize: '0.875rem',
+                  }}
+                />
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  isLoading={isValidatingVoucher}
+                  onClick={() => void applyVoucherByCode(voucherInput)}
+                  style={{ borderRadius: '9999px' }}
+                >
+                  Áp dụng
+                </Button>
+                {activeVoucher && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => {
+                      setAppliedVoucher(null);
+                      setVoucherInput('');
+                      setVoucherError(null);
+                    }}
+                    style={{ borderRadius: '9999px', color: 'var(--color-danger, #DC2626)' }}
+                  >
+                    <X size={14} /> Bỏ chọn
+                  </Button>
+                )}
+              </div>
+
+              {activeVouchers.length > 0 ? (
+                <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                  {activeVouchers.map((v) => {
+                    const isSelected = activeVoucher?.code === v.code;
+                    const eligible = cart.totalPrice >= v.minOrderAmount;
+                    return (
+                      <button
+                        key={v.id}
+                        type="button"
+                        onClick={() => void applyVoucherByCode(v.code)}
+                        title={v.description}
+                        style={{
+                          padding: '0.3rem 0.7rem',
+                          borderRadius: '9999px',
+                          fontSize: '0.75rem',
+                          fontWeight: 600,
+                          border: `1px solid ${isSelected ? 'var(--accent-primary, #141B29)' : 'var(--border-subtle, #DCDFD9)'}`,
+                          backgroundColor: isSelected ? 'var(--accent-primary, #141B29)' : 'var(--bg-surface-alt, #F2F3F0)',
+                          color: isSelected ? 'var(--accent-primary-text, #FFFFFF)' : eligible ? 'var(--text-primary, #111827)' : 'var(--text-muted, #6B7280)',
+                          opacity: eligible ? 1 : 0.65,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {v.code}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <span style={{ fontSize: '0.8rem', color: 'var(--text-muted, #6B7280)' }}>
+                  Hiện chưa có voucher khả dụng từ hệ thống.
+                </span>
+              )}
+
+              {voucherError && (
+                <span style={{ fontSize: '0.8125rem', color: 'var(--color-danger, #DC2626)' }}>
+                  {voucherError}
+                </span>
+              )}
+              {activeVoucher && (
+                <span style={{ fontSize: '0.8125rem', color: 'var(--color-success, #16A34A)', fontWeight: 600 }}>
+                  Đã áp dụng {activeVoucher.code}: {activeVoucher.description}
+                </span>
+              )}
+            </div>
+
+            <div style={{ height: '1px', backgroundColor: 'var(--border-subtle, #DCDFD9)' }} />
+
+            {/* Totals & Checkout CTA */}
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '1rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                <span style={{ fontSize: '0.875rem', color: 'var(--text-muted, #6B7280)' }}>
+                  Tạm tính: <strong style={{ color: 'var(--text-primary, #111827)' }}>{formatCurrencyVnd(cart.totalPrice)}</strong>
+                  {discountAmount > 0 && (
+                    <> · Giảm voucher: <strong style={{ color: 'var(--color-success, #16A34A)' }}>-{formatCurrencyVnd(discountAmount)}</strong></>
+                  )}
+                </span>
+                <div
+                  style={{
+                    fontSize: '1.75rem',
+                    fontWeight: 700,
+                    color: 'var(--text-primary, #111827)',
+                    fontVariantNumeric: 'tabular-nums',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  {formatCurrencyVnd(finalTotal)}
+                </div>
+              </div>
+
+              <Button
+                variant="primary"
+                size="lg"
+                onClick={() => setIsCheckoutModalOpen(true)}
+                style={{
+                  borderRadius: '9999px',
+                  background: 'var(--accent-primary, #141B29)',
+                  color: 'var(--accent-primary-text, #FFFFFF)',
+                  boxShadow: 'none',
+                }}
+              >
+                Tiến hành đặt hàng
+                <ArrowRight size={18} />
+              </Button>
+            </div>
+          </Card>
+        );
+      })()}
 
       {/* Checkout Modal */}
       <Modal

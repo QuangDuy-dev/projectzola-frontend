@@ -458,6 +458,43 @@ export interface OrderDto {
 
 export interface CreateOrderRequest {
   shippingAddress: string;
+  voucherCode?: string;
+}
+
+export interface VoucherDto {
+  id: string;
+  code: string;
+  description: string;
+  discountType: 'Percent' | 'Fixed';
+  discountValue: number;
+  maxDiscountAmount?: number | null;
+  minOrderAmount: number;
+  usageLimit?: number | null;
+  usedCount: number;
+  expiresAt?: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateVoucherRequest {
+  code: string;
+  description: string;
+  discountType: 'Percent' | 'Fixed';
+  discountValue: number;
+  maxDiscountAmount?: number | null;
+  minOrderAmount: number;
+  usageLimit?: number | null;
+  expiresAt?: string | null;
+  isActive?: boolean;
+}
+
+export type UpdateVoucherRequest = CreateVoucherRequest;
+
+export interface ValidateVoucherResponse {
+  voucher: VoucherDto;
+  discountAmount: number;
+  finalAmount: number;
 }
 
 export interface RevenueDto {

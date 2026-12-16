@@ -3,7 +3,6 @@ import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Bell,
   Bot,
-  ChevronLeft,
   ChevronRight,
   FileText,
   Flame,
@@ -81,7 +80,7 @@ export const MainLayout: React.FC = () => {
   const location = useLocation();
 
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
-  const [isSecondaryOpen, setIsSecondaryOpen] = useState(true);
+  const [desktopDrawerOpen, setDesktopDrawerOpen] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
 
   // Global Search State
@@ -91,6 +90,44 @@ export const MainLayout: React.FC = () => {
   const [isLoadingSuggestions, setIsLoadingSuggestions] = useState(false);
   const searchContainerRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const [avatarMenuOpen, setAvatarMenuOpen] = useState(false);
+  const avatarMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setAvatarMenuOpen(false);
+    setDesktopDrawerOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!desktopDrawerOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setDesktopDrawerOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [desktopDrawerOpen]);
+
+  useEffect(() => {
+    if (!avatarMenuOpen) return;
+    const handlePointerDown = (e: MouseEvent) => {
+      if (avatarMenuRef.current && !avatarMenuRef.current.contains(e.target as Node)) {
+        setAvatarMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setAvatarMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [avatarMenuOpen]);
 
   const toggleTheme = () => {
     const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
@@ -234,37 +271,7 @@ export const MainLayout: React.FC = () => {
     [itemCount, unreadCount]
   );
 
-  // Far-left Floating Icon Rail Items
-  const railItems = useMemo(() => {
-    const items: Array<{ to: string; label: string; icon: React.ReactNode; matchPrefix: string[]; badge?: number }> = [
-      { to: '/shop', label: 'Mua sắm', icon: <ShoppingBag size={19} />, matchPrefix: ['/shop', '/products', '/shops', '/cart', '/search'] },
-      { to: '/orders', label: 'Đơn hàng', icon: <Package size={19} />, matchPrefix: ['/orders'] },
-      { to: '/feed', label: 'Bảng tin', icon: <Home size={19} />, matchPrefix: ['/feed'] },
-      { to: '/shorts', label: 'Shorts', icon: <Flame size={19} />, matchPrefix: ['/shorts'] },
-      { to: '/chat', label: 'Trò chuyện', icon: <MessageSquare size={19} />, matchPrefix: ['/chat'] },
-      { to: '/assistant', label: 'Trợ lý AI', icon: <Bot size={19} />, matchPrefix: ['/assistant'] },
-    ];
-
-    if (role === 'ShopOwner') {
-      items.push({ to: '/shop-owner', label: 'Kênh Chủ Shop', icon: <Store size={19} />, matchPrefix: ['/shop-owner'] });
-    } else if (role === 'Shipper') {
-      items.push({ to: '/shipper', label: 'Kênh Shipper', icon: <Truck size={19} />, matchPrefix: ['/shipper'] });
-    } else if (role === 'Admin') {
-      items.push({ to: '/admin', label: 'Quản trị', icon: <ShieldCheck size={19} />, matchPrefix: ['/admin'] });
-    }
-
-    items.push({
-      to: '/notifications',
-      label: 'Thông báo',
-      icon: <Bell size={19} />,
-      matchPrefix: ['/notifications'],
-      badge: unreadCount > 0 ? unreadCount : undefined,
-    });
-
-    return items;
-  }, [role, unreadCount]);
-
-  // Contextual Secondary Sidebar & Breadcrumb Title
+  // Contextual Page Title & Secondary Links
   const pageContext = useMemo(() => {
     const p = location.pathname;
     if (p.startsWith('/shop-owner')) {
@@ -588,334 +595,6 @@ export const MainLayout: React.FC = () => {
           maxWidth: '100vw',
         }}
       >
-        {/* ZONE 1: Far-left Floating Icon Rail */}
-        <aside
-          aria-label="Thanh điều hướng nhanh"
-          style={{
-            width: 'var(--rail-width)',
-            height: 'calc(100vh - 40px)',
-            position: 'sticky',
-            top: '20px',
-            flexShrink: 0,
-            borderRadius: '28px',
-            backgroundColor: 'var(--bg-card)',
-            border: '1px solid var(--border-subtle)',
-            boxShadow: 'var(--shadow-soft)',
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            padding: '14px 0',
-            zIndex: 110,
-          }}
-        >
-          {/* Collapse / Expand Chevron Handle on right edge */}
-          <button
-            type="button"
-            onClick={() => setIsSecondaryOpen((prev) => !prev)}
-            title={isSecondaryOpen ? 'Thu gọn thanh phụ' : 'Mở rộng thanh phụ'}
-            aria-label={isSecondaryOpen ? 'Thu gọn thanh phụ' : 'Mở rộng thanh phụ'}
-            className="spring-transition press-scale"
-            style={{
-              position: 'absolute',
-              right: '-12px',
-              top: '26px',
-              width: '24px',
-              height: '24px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--bg-card)',
-              border: '1px solid var(--border-subtle)',
-              boxShadow: 'var(--shadow-sm)',
-              color: 'var(--text-secondary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 120,
-            }}
-          >
-            {isSecondaryOpen ? <ChevronLeft size={14} /> : <ChevronRight size={14} />}
-          </button>
-
-          {/* Brand Logo */}
-          <button
-            type="button"
-            onClick={() => navigate('/feed')}
-            title="Zola.vn"
-            className="press-scale"
-            style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '14px',
-              backgroundColor: 'var(--accent-primary)',
-              color: 'var(--accent-primary-text)',
-              fontWeight: 700,
-              fontSize: '1.15rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              boxShadow: 'var(--shadow-sm)',
-            }}
-          >
-            Z
-          </button>
-
-          {/* Main Section Icons */}
-          <nav style={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', width: '100%', padding: '0 8px' }}>
-            {(() => {
-              const activeRailIndex = railItems.findIndex((item) =>
-                item.matchPrefix.some((prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`))
-              );
-              return activeRailIndex >= 0 ? (
-                <div
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    top: 0,
-                    left: '50%',
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '14px',
-                    backgroundColor: 'var(--accent-primary)',
-                    boxShadow: 'var(--shadow-sm)',
-                    transform: `translate(-50%, ${activeRailIndex * 48}px)`,
-                    transition: 'transform 280ms var(--ease-spring-apple)',
-                    pointerEvents: 'none',
-                    zIndex: 0,
-                  }}
-                />
-              ) : null;
-            })()}
-            {railItems.map((item) => {
-              const isActive = item.matchPrefix.some(
-                (prefix) => location.pathname === prefix || location.pathname.startsWith(`${prefix}/`)
-              );
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  title={item.label}
-                  aria-label={item.label}
-                  className="spring-transition press-scale"
-                  style={{
-                    position: 'relative',
-                    zIndex: 1,
-                    width: '42px',
-                    height: '42px',
-                    borderRadius: '14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    backgroundColor: 'transparent',
-                    color: isActive ? 'var(--accent-primary-text)' : 'var(--text-muted)',
-                  }}
-                >
-                  {item.icon}
-                  {item.badge != null && item.badge > 0 && (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        top: '4px',
-                        right: '4px',
-                        minWidth: '16px',
-                        height: '16px',
-                        padding: '0 4px',
-                        borderRadius: '999px',
-                        backgroundColor: isActive ? 'var(--accent-green)' : 'var(--accent-red)',
-                        color: '#FFFFFF',
-                        fontSize: '0.625rem',
-                        fontWeight: 700,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        border: '1.5px solid var(--bg-card)',
-                      }}
-                    >
-                      {item.badge > 99 ? '99+' : item.badge}
-                    </span>
-                  )}
-                </NavLink>
-              );
-            })}
-          </nav>
-
-          {/* Bottom Profile Icon */}
-          <NavLink
-            to="/profile"
-            title="Hồ sơ tài khoản"
-            aria-label="Hồ sơ tài khoản"
-            className="spring-transition press-scale"
-            style={{
-              width: '40px',
-              height: '40px',
-              borderRadius: '50%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              border: location.pathname.startsWith('/profile')
-                ? '2px solid var(--accent-primary)'
-                : '1px solid var(--border-subtle)',
-              overflow: 'hidden',
-            }}
-          >
-            <UserAvatar
-              avatarUrl={user?.avatarUrl}
-              displayName={user?.displayName || user?.username || 'Zola'}
-              size={36}
-              clickable={false}
-            />
-          </NavLink>
-        </aside>
-
-        {/* ZONE 2: Contextual Secondary Sidebar */}
-        <aside
-          aria-label="Điều hướng ngữ cảnh"
-          style={{
-            width: isSecondaryOpen ? 'var(--sidebar-width)' : '0px',
-            opacity: isSecondaryOpen ? 1 : 0,
-            marginRight: isSecondaryOpen ? '0px' : '-16px',
-            height: 'calc(100vh - 40px)',
-            position: 'sticky',
-            top: '20px',
-            flexShrink: 0,
-            borderRadius: '18px',
-            backgroundColor: 'var(--bg-card)',
-            border: isSecondaryOpen ? '1px solid var(--border-subtle)' : '1px solid transparent',
-            boxShadow: isSecondaryOpen ? 'var(--shadow-soft)' : 'none',
-            overflow: 'hidden',
-            pointerEvents: isSecondaryOpen ? 'auto' : 'none',
-            transition:
-              'width 280ms var(--ease-spring-apple), opacity 220ms ease, margin-right 280ms var(--ease-spring-apple)',
-            zIndex: 100,
-          }}
-        >
-          <div
-            style={{
-              width: '224px',
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              justifyContent: 'space-between',
-              padding: '18px 12px',
-              overflowY: 'auto',
-            }}
-          >
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
-              {/* Active Section Header */}
-              <div style={{ padding: '0 8px' }}>
-                <div style={{ fontSize: '0.6875rem', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.06em' }}>
-                  Khu vực
-                </div>
-                <div style={{ fontSize: '1.0625rem', fontWeight: 700, color: 'var(--text-primary)', marginTop: '2px', letterSpacing: '-0.01em' }}>
-                  {pageContext.sectionTitle}
-                </div>
-              </div>
-
-              {/* Contextual Primary Links */}
-              <nav style={{ position: 'relative', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                {(() => {
-                  const activeSideIndex = pageContext.primaryLinks.findIndex(
-                    (link) => location.pathname === link.to || location.pathname.startsWith(`${link.to}/`)
-                  );
-                  return activeSideIndex >= 0 ? (
-                    <div
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        top: 0,
-                        left: 0,
-                        right: 0,
-                        height: '39px',
-                        borderRadius: '12px',
-                        backgroundColor: 'var(--accent-primary)',
-                        boxShadow: 'var(--shadow-sm)',
-                        transform: `translateY(${activeSideIndex * 43}px)`,
-                        transition: 'transform 280ms var(--ease-spring-apple)',
-                        pointerEvents: 'none',
-                        zIndex: 0,
-                      }}
-                    />
-                  ) : null;
-                })()}
-                {pageContext.primaryLinks.map((link) => (
-                  <NavLink
-                    key={link.to}
-                    to={link.to}
-                    className="spring-transition press-scale"
-                    style={({ isActive }) => ({
-                      position: 'relative',
-                      zIndex: 1,
-                      minHeight: '39px',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      padding: '0.5rem 0.85rem',
-                      borderRadius: '12px',
-                      fontSize: '0.84rem',
-                      whiteSpace: 'nowrap',
-                      fontWeight: isActive ? 600 : 500,
-                      backgroundColor: 'transparent',
-                      color: isActive ? 'var(--accent-primary-text)' : 'var(--text-secondary)',
-                    })}
-                  >
-                    <span style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                      {link.icon}
-                      <span>{link.label}</span>
-                    </span>
-                    {link.badge != null && (
-                      <Badge variant={link.badge === 'HOT' ? 'danger' : 'default'}>{link.badge}</Badge>
-                    )}
-                  </NavLink>
-                ))}
-              </nav>
-            </div>
-
-            {/* Bottom Account Pill */}
-            <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '12px' }}>
-              {isAuthenticated ? (
-                <button
-                  type="button"
-                  onClick={logout}
-                  className="spring-transition press-scale"
-                  style={{
-                    width: '100%',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '0.5rem',
-                    padding: '0.55rem 0.75rem',
-                    borderRadius: '12px',
-                    backgroundColor: 'var(--bg-surface-alt)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-secondary)',
-                    fontSize: '0.8125rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  <LogOut size={15} />
-                  <span>Đăng xuất</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => navigate('/login')}
-                  className="spring-transition press-scale"
-                  style={{
-                    width: '100%',
-                    padding: '0.55rem 0.75rem',
-                    borderRadius: '12px',
-                    backgroundColor: 'var(--accent-primary)',
-                    color: 'var(--accent-primary-text)',
-                    fontSize: '0.8125rem',
-                    fontWeight: 600,
-                  }}
-                >
-                  Đăng nhập
-                </button>
-              )}
-            </div>
-          </div>
-        </aside>
-
         {/* ZONE 3: Top Header Bar + Main Content Area */}
         <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '16px' }}>
           <header
@@ -934,8 +613,53 @@ export const MainLayout: React.FC = () => {
               gap: '16px',
             }}
           >
-            {/* Left: Breadcrumb / Page Context */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+            {/* Left: Hamburger + Brand + Breadcrumb */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+              <button
+                type="button"
+                onClick={() => setDesktopDrawerOpen(true)}
+                aria-label="Mở menu điều hướng"
+                aria-expanded={desktopDrawerOpen}
+                title="Mở menu"
+                className="spring-transition press-scale"
+                style={{
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '10px',
+                  border: '1px solid var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface-alt)',
+                  color: 'var(--text-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                }}
+              >
+                <Menu size={18} />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigate('/feed')}
+                title="Zola.vn"
+                className="press-scale"
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '10px',
+                  backgroundColor: 'var(--accent-primary)',
+                  color: 'var(--accent-primary-text)',
+                  fontWeight: 700,
+                  fontSize: '0.95rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  flexShrink: 0,
+                  cursor: 'pointer',
+                }}
+              >
+                Z
+              </button>
               <span style={{ fontSize: '0.8125rem', fontWeight: 500, color: 'var(--text-muted)' }}>
                 Zola.vn
               </span>
@@ -1089,41 +813,422 @@ export const MainLayout: React.FC = () => {
                 )}
               </button>
 
-              {isAuthenticated ? (
-                <button
-                  type="button"
-                  onClick={() => navigate('/profile')}
-                  className="spring-transition press-scale"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    padding: '4px 12px 4px 4px',
-                    borderRadius: '999px',
-                    backgroundColor: 'var(--bg-surface-alt)',
-                    border: '1px solid var(--border-subtle)',
-                    color: 'var(--text-primary)',
-                  }}
-                >
-                  <UserAvatar
-                    avatarUrl={user?.avatarUrl}
-                    displayName={user?.displayName || user?.username || 'User'}
-                    size={28}
-                    clickable={false}
-                  />
+              <button
+                type="button"
+                onClick={() => navigate('/notifications')}
+                title="Thông báo"
+                aria-label="Thông báo"
+                className="spring-transition press-scale"
+                style={{
+                  position: 'relative',
+                  width: '36px',
+                  height: '36px',
+                  borderRadius: '999px',
+                  border: '1px solid var(--border-subtle)',
+                  backgroundColor: 'var(--bg-surface-alt)',
+                  color: 'var(--text-primary)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+              >
+                <Bell size={17} />
+                {unreadCount > 0 && (
                   <span
                     style={{
-                      fontSize: '0.8125rem',
-                      fontWeight: 600,
-                      maxWidth: '120px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      backgroundColor: 'var(--danger, #e53935)',
+                      color: '#ffffff',
+                      fontSize: '0.625rem',
+                      fontWeight: 700,
+                      padding: '1px 5px',
+                      borderRadius: '999px',
+                      border: '2px solid var(--bg-card)',
+                      lineHeight: 1.2,
                     }}
                   >
-                    {user?.displayName || user?.username}
+                    {unreadCount > 9 ? '9+' : unreadCount}
                   </span>
-                </button>
+                )}
+              </button>
+
+              {isAuthenticated ? (
+                <div ref={avatarMenuRef} style={{ position: 'relative' }}>
+                  <button
+                    type="button"
+                    onClick={() => setAvatarMenuOpen((prev) => !prev)}
+                    aria-expanded={avatarMenuOpen}
+                    aria-haspopup="menu"
+                    className="spring-transition press-scale"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '8px',
+                      padding: '4px 12px 4px 4px',
+                      borderRadius: '999px',
+                      backgroundColor: 'var(--bg-surface-alt)',
+                      border: '1px solid var(--border-subtle)',
+                      color: 'var(--text-primary)',
+                    }}
+                  >
+                    <UserAvatar
+                      avatarUrl={user?.avatarUrl}
+                      displayName={user?.displayName || user?.username || 'User'}
+                      size={28}
+                      clickable={false}
+                    />
+                    <span
+                      style={{
+                        fontSize: '0.8125rem',
+                        fontWeight: 600,
+                        maxWidth: '120px',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {user?.displayName || user?.username}
+                    </span>
+                  </button>
+
+                  {avatarMenuOpen && (
+                    <div
+                      role="menu"
+                      aria-label="Menu tài khoản"
+                      style={{
+                        position: 'absolute',
+                        top: 'calc(100% + 10px)',
+                        right: 0,
+                        width: '280px',
+                        zIndex: 1200,
+                        backgroundColor: 'var(--bg-card)',
+                        border: '1px solid var(--border-subtle)',
+                        borderRadius: '18px',
+                        boxShadow: '0 18px 40px rgba(0, 0, 0, 0.16)',
+                        padding: '8px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '2px',
+                      }}
+                    >
+                      {/* Header */}
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '12px',
+                          padding: '10px 10px 12px',
+                        }}
+                      >
+                        <UserAvatar
+                          avatarUrl={user?.avatarUrl}
+                          displayName={user?.displayName || user?.username || 'User'}
+                          size={40}
+                          clickable={false}
+                        />
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div
+                            style={{
+                              fontSize: '0.9375rem',
+                              fontWeight: 700,
+                              color: 'var(--text-primary)',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            {user?.displayName || user?.username}
+                          </div>
+                          {user?.username && (
+                            <div
+                              style={{
+                                fontSize: '0.75rem',
+                                color: 'var(--text-muted)',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              @{user.username}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setAvatarMenuOpen(false);
+                              navigate('/profile');
+                            }}
+                            style={{
+                              marginTop: '4px',
+                              padding: 0,
+                              border: 'none',
+                              background: 'none',
+                              color: 'var(--accent-primary)',
+                              fontSize: '0.75rem',
+                              fontWeight: 600,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Xem trang cá nhân
+                          </button>
+                        </div>
+                      </div>
+
+                      <div style={{ height: '1px', backgroundColor: 'var(--border-subtle)', margin: '4px 6px' }} />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAvatarMenuOpen(false);
+                          navigate('/orders');
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          width: '100%',
+                          padding: '9px 10px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.875rem',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Package size={17} />
+                        <span style={{ flex: 1 }}>Đơn hàng của tôi</span>
+                        <ChevronRight size={15} style={{ color: 'var(--text-muted)' }} />
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAvatarMenuOpen(false);
+                          navigate('/cart');
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          width: '100%',
+                          padding: '9px 10px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.875rem',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <ShoppingCart size={17} />
+                        <span style={{ flex: 1 }}>Giỏ hàng</span>
+                        {itemCount > 0 && (
+                          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', fontWeight: 600 }}>
+                            {itemCount}
+                          </span>
+                        )}
+                      </button>
+
+                      {role === 'ShopOwner' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAvatarMenuOpen(false);
+                            navigate('/shop-owner');
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            width: '100%',
+                            padding: '9px 10px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.875rem',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <Store size={17} />
+                          <span style={{ flex: 1 }}>Kênh Chủ Shop</span>
+                          <ChevronRight size={15} style={{ color: 'var(--text-muted)' }} />
+                        </button>
+                      )}
+
+                      {role === 'Shipper' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAvatarMenuOpen(false);
+                            navigate('/shipper');
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            width: '100%',
+                            padding: '9px 10px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.875rem',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <Truck size={17} />
+                          <span style={{ flex: 1 }}>Kênh Shipper</span>
+                          <ChevronRight size={15} style={{ color: 'var(--text-muted)' }} />
+                        </button>
+                      )}
+
+                      {role === 'Admin' && (
+                        <button
+                          type="button"
+                          role="menuitem"
+                          onClick={() => {
+                            setAvatarMenuOpen(false);
+                            navigate('/admin');
+                          }}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '10px',
+                            width: '100%',
+                            padding: '9px 10px',
+                            borderRadius: '10px',
+                            border: 'none',
+                            backgroundColor: 'transparent',
+                            color: 'var(--text-primary)',
+                            fontSize: '0.875rem',
+                            fontWeight: 500,
+                            cursor: 'pointer',
+                            textAlign: 'left',
+                          }}
+                        >
+                          <ShieldCheck size={17} />
+                          <span style={{ flex: 1 }}>Quản trị hệ thống</span>
+                          <ChevronRight size={15} style={{ color: 'var(--text-muted)' }} />
+                        </button>
+                      )}
+
+                      <div style={{ height: '1px', backgroundColor: 'var(--border-subtle)', margin: '4px 6px' }} />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={toggleTheme}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          width: '100%',
+                          padding: '9px 10px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.875rem',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        {theme === 'dark' ? <Moon size={17} /> : <Sun size={17} />}
+                        <span style={{ flex: 1 }}>
+                          Giao diện: {theme === 'dark' ? 'Tối' : 'Sáng'}
+                        </span>
+                        <ChevronRight size={15} style={{ color: 'var(--text-muted)' }} />
+                      </button>
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAvatarMenuOpen(false);
+                          navigate('/notifications');
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          width: '100%',
+                          padding: '9px 10px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--text-primary)',
+                          fontSize: '0.875rem',
+                          fontWeight: 500,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <Bell size={17} />
+                        <span style={{ flex: 1 }}>Thông báo</span>
+                        {unreadCount > 0 && (
+                          <span
+                            style={{
+                              fontSize: '0.6875rem',
+                              fontWeight: 700,
+                              padding: '1px 6px',
+                              borderRadius: '999px',
+                              backgroundColor: 'var(--danger, #e53935)',
+                              color: '#ffffff',
+                            }}
+                          >
+                            {unreadCount > 9 ? '9+' : unreadCount}
+                          </span>
+                        )}
+                      </button>
+
+                      <div style={{ height: '1px', backgroundColor: 'var(--border-subtle)', margin: '4px 6px' }} />
+
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                          setAvatarMenuOpen(false);
+                          logout();
+                        }}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          width: '100%',
+                          padding: '9px 10px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          backgroundColor: 'transparent',
+                          color: 'var(--danger, #e53935)',
+                          fontSize: '0.875rem',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          textAlign: 'left',
+                        }}
+                      >
+                        <LogOut size={17} />
+                        <span>Đăng xuất</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
               ) : (
                 <button
                   type="button"
@@ -1151,6 +1256,303 @@ export const MainLayout: React.FC = () => {
             </div>
           </main>
         </div>
+
+        {/* GitHub-style Slide-Out Navigation Drawer */}
+        {desktopDrawerOpen && (
+          <>
+            <div
+              onClick={() => setDesktopDrawerOpen(false)}
+              aria-hidden="true"
+              style={{
+                position: 'fixed',
+                inset: 0,
+                backgroundColor: 'rgba(0, 0, 0, 0.42)',
+                zIndex: 1250,
+              }}
+            />
+            <aside
+              aria-label="Menu điều hướng chính"
+              style={{
+                position: 'fixed',
+                top: 0,
+                left: 0,
+                bottom: 0,
+                width: '300px',
+                maxWidth: '85vw',
+                zIndex: 1300,
+                backgroundColor: 'var(--bg-card)',
+                borderRight: '1px solid var(--border-subtle)',
+                borderRadius: '0 20px 20px 0',
+                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.22)',
+                display: 'flex',
+                flexDirection: 'column',
+                padding: '16px 12px',
+              }}
+            >
+              {/* Drawer Header */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  padding: '4px 6px 14px',
+                  borderBottom: '1px solid var(--border-subtle)',
+                  marginBottom: '12px',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  <div
+                    style={{
+                      width: '34px',
+                      height: '34px',
+                      borderRadius: '11px',
+                      backgroundColor: 'var(--accent-primary)',
+                      color: 'var(--accent-primary-text)',
+                      fontWeight: 700,
+                      fontSize: '1rem',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    Z
+                  </div>
+                  <span style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+                    Zola.vn
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDesktopDrawerOpen(false)}
+                  aria-label="Đóng menu"
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-subtle)',
+                    backgroundColor: 'var(--bg-surface-alt)',
+                    color: 'var(--text-secondary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              {/* Scrollable Navigation Groups */}
+              <nav
+                style={{
+                  flex: 1,
+                  overflowY: 'auto',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '4px',
+                }}
+              >
+                <div style={{ fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', padding: '4px 10px' }}>
+                  Cộng đồng
+                </div>
+                {[
+                  { to: '/feed', label: 'Bảng tin', icon: <Home size={18} /> },
+                  { to: '/shorts', label: 'Video ngắn', icon: <Flame size={18} />, badge: 'HOT' },
+                  { to: '/chat', label: 'Trò chuyện', icon: <MessageSquare size={18} /> },
+                  { to: '/assistant', label: 'Trợ lý AI', icon: <Bot size={18} /> },
+                ].map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setDesktopDrawerOpen(false)}
+                    style={({ isActive }) => ({
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      fontSize: '0.875rem',
+                      fontWeight: isActive ? 600 : 500,
+                      backgroundColor: isActive ? 'var(--bg-surface-alt)' : 'transparent',
+                      color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      textDecoration: 'none',
+                    })}
+                  >
+                    {item.icon}
+                    <span style={{ flex: 1 }}>{item.label}</span>
+                    {item.badge && (
+                      <Badge variant="danger" style={{ fontSize: '0.625rem', padding: '1px 6px' }}>
+                        {item.badge}
+                      </Badge>
+                    )}
+                  </NavLink>
+                ))}
+
+                <div style={{ height: '1px', backgroundColor: 'var(--border-subtle)', margin: '8px 6px' }} />
+
+                <div style={{ fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', padding: '4px 10px' }}>
+                  Mua sắm
+                </div>
+                {[
+                  { to: '/shop', label: 'Cửa hàng', icon: <ShoppingBag size={18} /> },
+                  { to: '/cart', label: 'Giỏ hàng', icon: <ShoppingCart size={18} />, badge: itemCount > 0 ? String(itemCount) : undefined },
+                  { to: '/orders', label: 'Đơn hàng của tôi', icon: <Package size={18} /> },
+                  { to: '/search', label: 'Tìm kiếm nâng cao', icon: <Search size={18} /> },
+                ].map((item) => (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    onClick={() => setDesktopDrawerOpen(false)}
+                    style={({ isActive }) => ({
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      fontSize: '0.875rem',
+                      fontWeight: isActive ? 600 : 500,
+                      backgroundColor: isActive ? 'var(--bg-surface-alt)' : 'transparent',
+                      color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                      textDecoration: 'none',
+                    })}
+                  >
+                    {item.icon}
+                    <span style={{ flex: 1 }}>{item.label}</span>
+                    {item.badge && (
+                      <Badge variant="default" style={{ fontSize: '0.6875rem', padding: '1px 7px' }}>
+                        {item.badge}
+                      </Badge>
+                    )}
+                  </NavLink>
+                ))}
+
+                {(role === 'ShopOwner' || role === 'Shipper' || role === 'Admin') && (
+                  <>
+                    <div style={{ height: '1px', backgroundColor: 'var(--border-subtle)', margin: '8px 6px' }} />
+                    <div style={{ fontSize: '0.6875rem', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.06em', color: 'var(--text-muted)', padding: '4px 10px' }}>
+                      Quản lý
+                    </div>
+                    {role === 'ShopOwner' && (
+                      <NavLink
+                        to="/shop-owner"
+                        onClick={() => setDesktopDrawerOpen(false)}
+                        style={({ isActive }) => ({
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '9px 12px',
+                          borderRadius: '10px',
+                          fontSize: '0.875rem',
+                          fontWeight: isActive ? 600 : 500,
+                          backgroundColor: isActive ? 'var(--bg-surface-alt)' : 'transparent',
+                          color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                          textDecoration: 'none',
+                        })}
+                      >
+                        <Store size={18} />
+                        <span>Kênh Chủ Shop</span>
+                      </NavLink>
+                    )}
+                    {role === 'Shipper' && (
+                      <NavLink
+                        to="/shipper"
+                        onClick={() => setDesktopDrawerOpen(false)}
+                        style={({ isActive }) => ({
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '9px 12px',
+                          borderRadius: '10px',
+                          fontSize: '0.875rem',
+                          fontWeight: isActive ? 600 : 500,
+                          backgroundColor: isActive ? 'var(--bg-surface-alt)' : 'transparent',
+                          color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                          textDecoration: 'none',
+                        })}
+                      >
+                        <Truck size={18} />
+                        <span>Kênh Shipper</span>
+                      </NavLink>
+                    )}
+                    {role === 'Admin' && (
+                      <NavLink
+                        to="/admin"
+                        onClick={() => setDesktopDrawerOpen(false)}
+                        style={({ isActive }) => ({
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: '10px',
+                          padding: '9px 12px',
+                          borderRadius: '10px',
+                          fontSize: '0.875rem',
+                          fontWeight: isActive ? 600 : 500,
+                          backgroundColor: isActive ? 'var(--bg-surface-alt)' : 'transparent',
+                          color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                          textDecoration: 'none',
+                        })}
+                      >
+                        <ShieldCheck size={18} />
+                        <span>Quản trị hệ thống</span>
+                      </NavLink>
+                    )}
+                  </>
+                )}
+              </nav>
+
+              {/* Drawer Footer */}
+              <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: '10px', marginTop: '8px' }}>
+                {isAuthenticated ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDesktopDrawerOpen(false);
+                      logout();
+                    }}
+                    style={{
+                      width: '100%',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '10px',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      backgroundColor: 'transparent',
+                      color: 'var(--danger, #e53935)',
+                      fontSize: '0.875rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      textAlign: 'left',
+                    }}
+                  >
+                    <LogOut size={18} />
+                    <span>Đăng xuất</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDesktopDrawerOpen(false);
+                      navigate('/login');
+                    }}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      border: 'none',
+                      backgroundColor: 'var(--accent-primary)',
+                      color: 'var(--accent-primary-text)',
+                      fontSize: '0.875rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Đăng nhập
+                  </button>
+                )}
+              </div>
+            </aside>
+          </>
+        )}
       </div>
     );
   }

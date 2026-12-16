@@ -46,10 +46,12 @@ export function useCart() {
   });
 
   const checkoutMutation = useMutation({
-    mutationFn: (shippingAddress: string) => orderService.checkout(shippingAddress),
+    mutationFn: ({ shippingAddress, voucherCode }: { shippingAddress: string; voucherCode?: string }) =>
+      orderService.checkout(shippingAddress, voucherCode),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['cart'] });
       queryClient.invalidateQueries({ queryKey: ['orders', 'my'] });
+      queryClient.invalidateQueries({ queryKey: ['vouchers', 'active'] });
     },
   });
 

@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   ShoppingBag,
   Store,
+  Tag,
   Trash2,
   Truck,
   User as UserIcon,
@@ -23,7 +24,8 @@ import {
   X,
 } from 'lucide-react';
 import { adminApi, type AdminUserDetailDto, type AdminUserListItem } from './adminApi';
-import type { CategoryDto, OrderStatus, PostDto, ProductDto, UserRole } from '../../types';
+import { voucherService } from '../../services/api/services';
+import type { CategoryDto, OrderStatus, PostDto, ProductDto, UserRole, VoucherDto } from '../../types';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
@@ -36,7 +38,7 @@ import { EmptyState } from '../../components/common/EmptyState';
 import { formatCurrencyVnd, formatDateTime } from '../../utils/formatters';
 import { resolveMediaUrl } from '../../utils/mediaUrl';
 
-type AdminTab = 'users' | 'posts' | 'shops' | 'orders' | 'catalog' | 'revenue';
+type AdminTab = 'users' | 'posts' | 'shops' | 'orders' | 'catalog' | 'revenue' | 'vouchers';
 
 const ROLES: UserRole[] = ['User', 'ShopOwner', 'Shipper', 'Admin'];
 
@@ -131,6 +133,21 @@ export const AdminDashboardPage: React.FC = () => {
     return d.toISOString().slice(0, 10);
   });
   const [revenueTo, setRevenueTo] = useState(() => new Date().toISOString().slice(0, 10));
+
+  // Vouchers state
+  const [isVoucherModalOpen, setIsVoucherModalOpen] = useState(false);
+  const [editingVoucher, setEditingVoucher] = useState<VoucherDto | null>(null);
+  const [deletingVoucher, setDeletingVoucher] = useState<VoucherDto | null>(null);
+  const [vCode, setVCode] = useState('');
+  const [vDescription, setVDescription] = useState('');
+  const [vDiscountType, setVDiscountType] = useState<'Percent' | 'Fixed'>('Fixed');
+  const [vDiscountValue, setVDiscountValue] = useState('30000');
+  const [vMaxDiscount, setVMaxDiscount] = useState('');
+  const [vMinOrder, setVMinOrder] = useState('0');
+  const [vUsageLimit, setVUsageLimit] = useState('');
+  const [vExpiresAt, setVExpiresAt] = useState('');
+  const [vIsActive, setVIsActive] = useState(true);
+  const [isSavingVoucher, setIsSavingVoucher] = useState(false);
 
   // Queries
   const isActiveParam = userStatusFilter === 'all' ? undefined : userStatusFilter === 'active';
@@ -411,6 +428,105 @@ export const AdminDashboardPage: React.FC = () => {
     }
   };
 
+  // Vouchers query & mutations
+  const { data: vouchersData = [], isLoading: isVouchersLoading } = useQuery({
+    queryKey: ['admin', 'vouchers'],
+    queryFn: voucherService.adminGetAll,
+    enabled: activeTab === 'vouchers',
+  });
+
+  const handleOpenCreateVoucher = () => {
+    setEditingVoucher(null);
+    setVCode('');
+    setVDescription('');
+    setVDiscountType('Fixed');
+    setVDiscountValue('30000');
+    setVMaxDiscount('');
+    setVMinOrder('0');
+    setVUsageLimit('');
+    setVExpiresAt('');
+    setVIsActive(true);
+    setIsVoucherModalOpen(true);
+  };
+
+  const handleOpenEditVoucher = (v: VoucherDto) => {
+    setEditingVoucher(v);
+    setVCode(v.code);
+    setVDescription(v.description);
+    setVDiscountType(v.discountType);
+    setVDiscountValue(String(v.discountValue));
+    setVMaxDiscount(v.maxDiscountAmount != null ? String(v.maxDiscountAmount) : '');
+    setVMinOrder(String(v.minOrderAmount));
+    setVUsageLimit(v.usageLimit != null ? String(v.usageLimit) : '');
+    setVExpiresAt(v.expiresAt ? v.expiresAt.slice(0, 10) : '');
+    setVIsActive(v.isActive);
+    setIsVoucherModalOpen(true);
+  };
+
+  const handleSaveVoucher = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSavingVoucher(true);
+    try {
+      const payload = {
+        code: vCode.trim().toUpperCase(),
+        description: vDescription.trim(),
+        discountType: vDiscountType,
+        discountValue: Number(vDiscountValue),
+        maxDiscountAmount: vMaxDiscount.trim() ? Number(vMaxDiscount) : null,
+        minOrderAmount: Number(vMinOrder || 0),
+        usageLimit: vUsageLimit.trim() ? Number(vUsageLimit) : null,
+        expiresAt: vExpiresAt.trim() ? new Date(`${vExpiresAt}T23:59:59Z`).toISOString() : null,
+        isActive: vIsActive,
+      };
+      if (editingVoucher) {
+        await voucherService.adminUpdate(editingVoucher.id, payload);
+        showFeedback('success', `Đã cập nhật voucher ${payload.code}.`);
+      } else {
+        await voucherService.adminCreate(payload);
+        showFeedback('success', `Đã tạo voucher ${payload.code}.`);
+      }
+      setIsVoucherModalOpen(false);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ['vouchers', 'active'] });
+    } catch (err: any) {
+      showFeedback('error', err?.message || 'Lỗi lưu voucher.');
+    } finally {
+      setIsSavingVoucher(false);
+    }
+  };
+
+  const toggleVoucherActiveMutation = useMutation({
+    mutationFn: (v: VoucherDto) =>
+      voucherService.adminUpdate(v.id, {
+        code: v.code,
+        description: v.description,
+        discountType: v.discountType,
+        discountValue: v.discountValue,
+        maxDiscountAmount: v.maxDiscountAmount ?? null,
+        minOrderAmount: v.minOrderAmount,
+        usageLimit: v.usageLimit ?? null,
+        expiresAt: v.expiresAt ?? null,
+        isActive: !v.isActive,
+      }),
+    onSuccess: (updated) => {
+      showFeedback('success', `Đã ${updated.isActive ? 'kích hoạt' : 'tạm ngưng'} voucher ${updated.code}.`);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ['vouchers', 'active'] });
+    },
+    onError: (err: Error) => showFeedback('error', err.message || 'Lỗi đổi trạng thái voucher.'),
+  });
+
+  const deleteVoucherMutation = useMutation({
+    mutationFn: (id: string) => voucherService.adminDelete(id),
+    onSuccess: () => {
+      showFeedback('success', 'Đã xóa voucher.');
+      setDeletingVoucher(null);
+      queryClient.invalidateQueries({ queryKey: ['admin', 'vouchers'] });
+      queryClient.invalidateQueries({ queryKey: ['vouchers', 'active'] });
+    },
+    onError: (err: Error) => showFeedback('error', err.message || 'Lỗi xóa voucher.'),
+  });
+
   // Post delete mutation
   const deletePostMutation = useMutation({
     mutationFn: (id: string) => adminApi.deletePost(id),
@@ -568,6 +684,7 @@ export const AdminDashboardPage: React.FC = () => {
             { id: 'orders' as const, label: 'Đơn hàng', icon: <Package size={15} /> },
             { id: 'catalog' as const, label: 'Sản phẩm & Danh mục', icon: <Layers size={15} /> },
             { id: 'revenue' as const, label: 'Doanh thu', icon: <DollarSign size={15} /> },
+            { id: 'vouchers' as const, label: 'Voucher', icon: <Tag size={15} /> },
           ].map((tab) => {
             const active = activeTab === tab.id;
             return (
@@ -1331,6 +1448,94 @@ export const AdminDashboardPage: React.FC = () => {
       )}
 
       {/* =========================================
+          TAB 7: VOUCHER MANAGEMENT
+         ========================================= */}
+      {activeTab === 'vouchers' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <div style={{ ...softCardStyle, padding: '1rem 1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
+            <div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, margin: 0 }}>Quản lý Voucher hệ thống</h3>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)', margin: '0.2rem 0 0' }}>
+                Tạo, chỉnh sửa, bật/tắt hoặc xóa mã giảm giá hiển thị trong giỏ hàng
+              </p>
+            </div>
+            <Button variant="primary" size="sm" onClick={handleOpenCreateVoucher} style={{ borderRadius: '999px' }}>
+              <Plus size={15} /> Tạo Voucher mới
+            </Button>
+          </div>
+
+          {isVouchersLoading ? (
+            <LoadingState message="Đang tải danh sách voucher..." />
+          ) : vouchersData.length === 0 ? (
+            <EmptyState
+              icon={<Tag size={28} />}
+              title="Chưa có voucher nào"
+              message="Bấm 'Tạo Voucher mới' để thêm mã giảm giá cho người mua."
+              action={
+                <Button variant="primary" size="sm" onClick={handleOpenCreateVoucher}>
+                  <Plus size={14} /> Tạo Voucher mới
+                </Button>
+              }
+            />
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              {vouchersData.map((v) => (
+                <div
+                  key={v.id}
+                  style={{
+                    ...softCardStyle,
+                    padding: '1rem 1.25rem',
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: '1rem',
+                  }}
+                >
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem', minWidth: '220px', flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <strong style={{ fontSize: '1rem', letterSpacing: '0.03em' }}>{v.code}</strong>
+                      <Badge variant={v.isActive ? 'success' : 'default'}>
+                        {v.isActive ? 'Đang bật' : 'Tạm ngưng'}
+                      </Badge>
+                      <Badge variant="primary">
+                        {v.discountType === 'Percent'
+                          ? `Giảm ${v.discountValue}%${v.maxDiscountAmount ? ` (tối đa ${formatCurrencyVnd(v.maxDiscountAmount)})` : ''}`
+                          : `Giảm ${formatCurrencyVnd(v.discountValue)}`}
+                      </Badge>
+                    </div>
+                    <p style={{ fontSize: '0.875rem', color: 'var(--text-primary)', margin: 0 }}>{v.description}</p>
+                    <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #6B7280)', display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                      <span>Đơn tối thiểu: {formatCurrencyVnd(v.minOrderAmount)}</span>
+                      <span>Đã dùng: {v.usedCount}{v.usageLimit != null ? ` / ${v.usageLimit}` : ' (Không giới hạn)'}</span>
+                      <span>{v.expiresAt ? `Hết hạn: ${formatDateTime(v.expiresAt)}` : 'Không thời hạn'}</span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
+                    <Button variant="outline" size="sm" onClick={() => handleOpenEditVoucher(v)}>
+                      <Edit3 size={14} /> Sửa
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      isLoading={toggleVoucherActiveMutation.isPending}
+                      onClick={() => toggleVoucherActiveMutation.mutate(v)}
+                    >
+                      <Power size={14} /> {v.isActive ? 'Tắt' : 'Bật'}
+                    </Button>
+                    <Button variant="danger" size="sm" onClick={() => setDeletingVoucher(v)}>
+                      <Trash2 size={14} /> Xóa
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* =========================================
           MODALS
          ========================================= */}
 
@@ -1812,6 +2017,133 @@ export const AdminDashboardPage: React.FC = () => {
               variant="danger"
               isLoading={deleteProductMutation.isPending}
               onClick={() => deletingProduct && deleteProductMutation.mutate(deletingProduct.id)}
+            >
+              <Trash2 size={14} /> Xác nhận xóa
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* 10. Create / Edit Voucher Modal */}
+      <Modal
+        isOpen={isVoucherModalOpen}
+        onClose={() => setIsVoucherModalOpen(false)}
+        title={editingVoucher ? `Chỉnh sửa Voucher ${editingVoucher.code}` : 'Tạo Voucher mới'}
+        maxWidth="540px"
+      >
+        <form onSubmit={handleSaveVoucher} style={{ display: 'flex', flexDirection: 'column', gap: '0.875rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <Input
+              label="Mã Voucher (VD: ZOLA10)"
+              value={vCode}
+              onChange={(e) => setVCode(e.target.value.toUpperCase())}
+              required
+            />
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
+              <label style={{ fontSize: '0.8125rem', fontWeight: 600 }}>Loại giảm giá</label>
+              <select
+                value={vDiscountType}
+                onChange={(e) => setVDiscountType(e.target.value as 'Percent' | 'Fixed')}
+                style={selectStyle}
+              >
+                <option value="Fixed">Giảm số tiền cố định (₫)</option>
+                <option value="Percent">Giảm theo phần trăm (%)</option>
+              </select>
+            </div>
+          </div>
+
+          <Input
+            label="Mô tả ngắn"
+            value={vDescription}
+            onChange={(e) => setVDescription(e.target.value)}
+            placeholder="VD: Giảm 30.000₫ cho đơn từ 150.000₫"
+            required
+          />
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <Input
+              label={vDiscountType === 'Percent' ? 'Phần trăm giảm (1 - 100)' : 'Số tiền giảm (₫)'}
+              type="number"
+              min="1"
+              max={vDiscountType === 'Percent' ? '100' : undefined}
+              value={vDiscountValue}
+              onChange={(e) => setVDiscountValue(e.target.value)}
+              required
+            />
+            <Input
+              label="Giảm tối đa (₫, bỏ trống nếu không giới hạn)"
+              type="number"
+              min="0"
+              value={vMaxDiscount}
+              onChange={(e) => setVMaxDiscount(e.target.value)}
+              disabled={vDiscountType === 'Fixed'}
+            />
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.75rem' }}>
+            <Input
+              label="Đơn tối thiểu (₫)"
+              type="number"
+              min="0"
+              value={vMinOrder}
+              onChange={(e) => setVMinOrder(e.target.value)}
+              required
+            />
+            <Input
+              label="Giới hạn lượt dùng"
+              type="number"
+              min="1"
+              value={vUsageLimit}
+              onChange={(e) => setVUsageLimit(e.target.value)}
+              placeholder="Không giới hạn"
+            />
+            <Input
+              label="Ngày hết hạn"
+              type="date"
+              value={vExpiresAt}
+              onChange={(e) => setVExpiresAt(e.target.value)}
+            />
+          </div>
+
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={vIsActive}
+              onChange={(e) => setVIsActive(e.target.checked)}
+            />
+            <span>Kích hoạt voucher ngay</span>
+          </label>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+            <Button type="button" variant="outline" onClick={() => setIsVoucherModalOpen(false)}>
+              Hủy
+            </Button>
+            <Button type="submit" variant="primary" isLoading={isSavingVoucher}>
+              {editingVoucher ? 'Lưu thay đổi' : 'Tạo Voucher'}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* 11. Delete Voucher Confirmation Modal */}
+      <Modal
+        isOpen={!!deletingVoucher}
+        onClose={() => setDeletingVoucher(null)}
+        title="Xác nhận xóa voucher"
+        maxWidth="440px"
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <p style={{ fontSize: '0.9375rem' }}>
+            Bạn có chắc chắn muốn xóa voucher <strong>{deletingVoucher?.code}</strong>?
+          </p>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <Button variant="outline" onClick={() => setDeletingVoucher(null)}>
+              Hủy
+            </Button>
+            <Button
+              variant="danger"
+              isLoading={deleteVoucherMutation.isPending}
+              onClick={() => deletingVoucher && deleteVoucherMutation.mutate(deletingVoucher.id)}
             >
               <Trash2 size={14} /> Xác nhận xóa
             </Button>

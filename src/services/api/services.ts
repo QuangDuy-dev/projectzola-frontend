@@ -412,8 +412,11 @@ export const cartService = {
 // 8. ORDER SERVICE
 // ==========================================
 export const orderService = {
-  async checkout(shippingAddress: string): Promise<OrderDto[]> {
-    const res = await apiClient.post<ApiResponse<OrderDto[]>>('/api/orders/checkout', { shippingAddress });
+  async checkout(shippingAddress: string, voucherCode?: string): Promise<OrderDto[]> {
+    const res = await apiClient.post<ApiResponse<OrderDto[]>>('/api/orders/checkout', {
+      shippingAddress,
+      voucherCode: voucherCode || undefined,
+    });
     return res.data.data!;
   },
 
@@ -431,6 +434,40 @@ export const orderService = {
 
   async cancelOrder(id: string): Promise<void> {
     await apiClient.post(`/api/orders/${id}/cancel`);
+  },
+};
+
+export const voucherService = {
+  async getActive(): Promise<import('../../types').VoucherDto[]> {
+    const res = await apiClient.get<ApiResponse<import('../../types').VoucherDto[]>>('/api/vouchers/active');
+    return res.data.data ?? [];
+  },
+
+  async validate(code: string, orderAmount: number): Promise<import('../../types').ValidateVoucherResponse> {
+    const res = await apiClient.post<ApiResponse<import('../../types').ValidateVoucherResponse>>('/api/vouchers/validate', {
+      code,
+      orderAmount,
+    });
+    return res.data.data!;
+  },
+
+  async adminGetAll(): Promise<import('../../types').VoucherDto[]> {
+    const res = await apiClient.get<ApiResponse<import('../../types').VoucherDto[]>>('/api/admin/vouchers');
+    return res.data.data ?? [];
+  },
+
+  async adminCreate(data: import('../../types').CreateVoucherRequest): Promise<import('../../types').VoucherDto> {
+    const res = await apiClient.post<ApiResponse<import('../../types').VoucherDto>>('/api/admin/vouchers', data);
+    return res.data.data!;
+  },
+
+  async adminUpdate(id: string, data: import('../../types').UpdateVoucherRequest): Promise<import('../../types').VoucherDto> {
+    const res = await apiClient.put<ApiResponse<import('../../types').VoucherDto>>(`/api/admin/vouchers/${id}`, data);
+    return res.data.data!;
+  },
+
+  async adminDelete(id: string): Promise<void> {
+    await apiClient.delete(`/api/admin/vouchers/${id}`);
   },
 };
 

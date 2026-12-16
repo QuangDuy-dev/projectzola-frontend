@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, Check, Edit3, MessageCircle, Send, Share2, ThumbsDown, ThumbsUp, Trash2, X } from 'lucide-react';
@@ -661,60 +662,63 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
       </Modal>
 
       {/* Fullscreen Image Lightbox */}
-      {lightboxImageUrl && (
-        <div
-          onClick={() => setLightboxImageUrl(null)}
-          role="dialog"
-          aria-modal="true"
-          aria-label="Xem ảnh phóng to"
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 2000,
-            backgroundColor: 'rgba(0, 0, 0, 0.88)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '1.5rem',
-          }}
-        >
-          <button
-            type="button"
+      {lightboxImageUrl &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div
             onClick={() => setLightboxImageUrl(null)}
-            aria-label="Đóng ảnh"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Xem ảnh phóng to"
             style={{
               position: 'fixed',
-              top: '18px',
-              right: '18px',
-              width: '40px',
-              height: '40px',
-              borderRadius: '999px',
-              border: '1px solid rgba(255,255,255,0.25)',
-              backgroundColor: 'rgba(20, 27, 41, 0.85)',
-              color: '#FFFFFF',
+              inset: 0,
+              zIndex: 9999,
+              backgroundColor: 'rgba(0, 0, 0, 0.88)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              cursor: 'pointer',
-              zIndex: 2010,
+              padding: '1.5rem',
             }}
           >
-            <X size={20} />
-          </button>
-          <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '92vw', maxHeight: '90vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <SafeImage
-              src={lightboxImageUrl}
-              alt="Ảnh phóng to"
+            <button
+              type="button"
+              onClick={() => setLightboxImageUrl(null)}
+              aria-label="Đóng ảnh"
               style={{
-                maxWidth: '92vw',
-                maxHeight: '90vh',
-                objectFit: 'contain',
-                borderRadius: '12px',
+                position: 'fixed',
+                top: '18px',
+                right: '18px',
+                width: '40px',
+                height: '40px',
+                borderRadius: '999px',
+                border: '1px solid rgba(255,255,255,0.25)',
+                backgroundColor: 'rgba(20, 27, 41, 0.85)',
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                cursor: 'pointer',
+                zIndex: 10000,
               }}
-            />
-          </div>
-        </div>
-      )}
+            >
+              <X size={20} />
+            </button>
+            <div onClick={(e) => e.stopPropagation()} style={{ maxWidth: '92vw', maxHeight: '90vh', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <SafeImage
+                src={lightboxImageUrl}
+                alt="Ảnh phóng to"
+                style={{
+                  maxWidth: '92vw',
+                  maxHeight: '90vh',
+                  objectFit: 'contain',
+                  borderRadius: '12px',
+                }}
+              />
+            </div>
+          </div>,
+          document.body
+        )}
     </Card>
   );
 };

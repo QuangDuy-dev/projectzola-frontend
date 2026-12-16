@@ -1258,37 +1258,42 @@ export const MainLayout: React.FC = () => {
         </div>
 
         {/* GitHub-style Slide-Out Navigation Drawer */}
-        {desktopDrawerOpen && (
-          <>
-            <div
-              onClick={() => setDesktopDrawerOpen(false)}
-              aria-hidden="true"
-              style={{
-                position: 'fixed',
-                inset: 0,
-                backgroundColor: 'rgba(0, 0, 0, 0.42)',
-                zIndex: 1250,
-              }}
-            />
-            <aside
-              aria-label="Menu điều hướng chính"
-              style={{
-                position: 'fixed',
-                top: 0,
-                left: 0,
-                bottom: 0,
-                width: '300px',
-                maxWidth: '85vw',
-                zIndex: 1300,
-                backgroundColor: 'var(--bg-card)',
-                borderRight: '1px solid var(--border-subtle)',
-                borderRadius: '0 20px 20px 0',
-                boxShadow: '0 24px 60px rgba(0, 0, 0, 0.22)',
-                display: 'flex',
-                flexDirection: 'column',
-                padding: '16px 12px',
-              }}
-            >
+        <div
+          onClick={() => setDesktopDrawerOpen(false)}
+          aria-hidden="true"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.42)',
+            zIndex: 1250,
+            opacity: desktopDrawerOpen ? 1 : 0,
+            pointerEvents: desktopDrawerOpen ? 'auto' : 'none',
+            transition: 'opacity 260ms ease',
+          }}
+        />
+        <aside
+          aria-label="Menu điều hướng chính"
+          aria-hidden={!desktopDrawerOpen}
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            bottom: 0,
+            width: '300px',
+            maxWidth: '85vw',
+            zIndex: 1300,
+            backgroundColor: 'var(--bg-card)',
+            borderRight: '1px solid var(--border-subtle)',
+            borderRadius: '0 20px 20px 0',
+            boxShadow: '0 24px 60px rgba(0, 0, 0, 0.22)',
+            display: 'flex',
+            flexDirection: 'column',
+            padding: '16px 12px',
+            transform: desktopDrawerOpen ? 'translateX(0)' : 'translateX(-105%)',
+            pointerEvents: desktopDrawerOpen ? 'auto' : 'none',
+            transition: 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        >
               {/* Drawer Header */}
               <div
                 style={{
@@ -1551,8 +1556,6 @@ export const MainLayout: React.FC = () => {
                 )}
               </div>
             </aside>
-          </>
-        )}
       </div>
     );
   }

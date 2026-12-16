@@ -5,7 +5,7 @@ import { useSocialFeed } from '../../hooks/useFeed';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
-import { SafeImage } from '../../components/common/SafeImage';
+import { UserAvatar } from '../../components/common/UserAvatar';
 import { PostCard } from './PostCard';
 import { CreatePostModal } from './CreatePostModal';
 import { LoadingState } from '../../components/common/LoadingState';
@@ -47,19 +47,19 @@ export const SocialFeedPage: React.FC = () => {
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
           <div
             style={{
-              width: '44px',
-              height: '44px',
               borderRadius: '50%',
-              overflow: 'hidden',
               flexShrink: 0,
               padding: '2px',
               background: 'var(--color-primary-gradient)',
               boxShadow: '0 2px 8px rgba(255, 90, 0, 0.2)',
             }}
           >
-            <div style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', backgroundColor: '#ffffff' }}>
-              <SafeImage src={user?.avatarUrl} alt={user?.displayName || 'User'} />
-            </div>
+            <UserAvatar
+              avatarUrl={user?.avatarUrl}
+              displayName={user?.displayName || user?.username || 'User'}
+              size={40}
+              clickable={false}
+            />
           </div>
           <div
             onClick={() => setIsCreateModalOpen(true)}

@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   ArrowDown,
@@ -77,9 +77,12 @@ const DEFAULT_SYSTEM_ACCOUNTS = [
 export const ChatPage: React.FC = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const { conversations, isLoading: isConvLoading, createConversation } = useConversations();
   const { isOnline, getLastSeen } = usePresence();
-  const [selectedConvId, setSelectedConvId] = useState<string | null>(null);
+  const [selectedConvId, setSelectedConvId] = useState<string | null>(
+    () => ((location.state as { conversationId?: string } | null)?.conversationId ?? null)
+  );
   const [messageInput, setMessageInput] = useState('');
   const [isNewChatModalOpen, setIsNewChatModalOpen] = useState(false);
   const [isCreateGroupModalOpen, setIsCreateGroupModalOpen] = useState(false);
@@ -116,12 +119,17 @@ export const ChatPage: React.FC = () => {
   const prevMessagesCountRef = useRef(0);
   const isInitialLoadRef = useRef(true);
 
-  // Auto select first conversation if available and none selected
+  // Auto select conversation from navigation state or fallback to first conversation
   useEffect(() => {
+    const stateConvId = (location.state as { conversationId?: string } | null)?.conversationId;
+    if (stateConvId) {
+      setSelectedConvId(stateConvId);
+      return;
+    }
     if (!selectedConvId && conversations.length > 0) {
       setSelectedConvId(conversations[0].id);
     }
-  }, [conversations, selectedConvId]);
+  }, [conversations, selectedConvId, location.state]);
 
   const {
     messages,

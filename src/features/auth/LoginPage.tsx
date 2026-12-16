@@ -143,7 +143,7 @@ export const LoginPage: React.FC = () => {
           >
             Z
           </div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Đăng nhập MySocialApp</h2>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Đăng nhập Zola.vn</h2>
           <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
             Nền tảng mạng xã hội và thương mại điện tử
           </p>

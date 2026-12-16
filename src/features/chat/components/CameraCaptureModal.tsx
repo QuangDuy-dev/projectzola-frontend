@@ -32,6 +32,18 @@ export const CameraCaptureModal: React.FC<CameraCaptureModalProps> = ({
   } = useCameraCapture();
 
   useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' || e.key === 'Esc') {
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
     if (isOpen) {
       setPreviewFile(null);
       setPreviewUrl(null);

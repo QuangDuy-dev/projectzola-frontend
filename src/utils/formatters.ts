@@ -66,3 +66,42 @@ export function formatRelativeTime(dateStr?: string | null): string {
 
   return formatDateTime(dateStr);
 }
+
+/**
+ * Parse raw User-Agent strings into clean Vietnamese device names (e.g. "Chrome trên Windows").
+ * Preserves already-friendly short labels.
+ */
+export function formatDeviceInfo(raw?: string | null): string {
+  if (!raw || !raw.trim()) return 'Thiết bị không xác định';
+  const trimmed = raw.trim();
+  const lower = trimmed.toLowerCase();
+
+  // If it doesn't look like a raw User-Agent string, keep it as-is
+  const looksLikeRawUa =
+    lower.startsWith('mozilla/') ||
+    lower.includes('applewebkit/') ||
+    lower.includes('gecko/') ||
+    trimmed.length > 55;
+
+  if (!looksLikeRawUa) {
+    return trimmed;
+  }
+
+  let browser = 'Trình duyệt';
+  if (lower.includes('coc_coc_browser')) browser = 'Cốc Cốc';
+  else if (lower.includes('edg/')) browser = 'Edge';
+  else if (lower.includes('opr/') || lower.includes('opera')) browser = 'Opera';
+  else if (lower.includes('chrome/') && !lower.includes('edg/')) browser = 'Chrome';
+  else if (lower.includes('firefox/')) browser = 'Firefox';
+  else if (lower.includes('safari/') && !lower.includes('chrome/')) browser = 'Safari';
+
+  let os = '';
+  if (lower.includes('iphone')) os = 'iPhone';
+  else if (lower.includes('ipad')) os = 'iPad';
+  else if (lower.includes('android')) os = 'Android';
+  else if (lower.includes('windows')) os = 'Windows';
+  else if (lower.includes('mac os x') || lower.includes('macintosh')) os = 'macOS';
+  else if (lower.includes('linux')) os = 'Linux';
+
+  return os ? `${browser} trên ${os}` : browser;
+}

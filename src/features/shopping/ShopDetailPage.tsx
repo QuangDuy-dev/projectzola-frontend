@@ -1,7 +1,10 @@
 import React, { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ShoppingBag } from 'lucide-react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ArrowLeft, MessageSquare, ShoppingBag, UserCheck, UserPlus } from 'lucide-react';
 import { useShopDetail, useShopProducts } from '../../hooks/useShopping';
+import { useAuth } from '../../hooks/useAuth';
+import { chatService, userService } from '../../services/api/services';
 import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { SafeImage } from '../../components/common/SafeImage';
@@ -14,6 +17,8 @@ import { formatCurrencyVnd } from '../../utils/formatters';
 export const ShopDetailPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { user: currentUser } = useAuth();
   const [page, setPage] = useState(1);
   const [sortOption, setSortOption] = useState('newest');
 
@@ -26,6 +31,26 @@ export const ShopDetailPage: React.FC = () => {
     20
   );
 
+  const ownerProfileQuery = useQuery({
+    queryKey: ['shop-owner-profile', shop?.ownerId],
+    queryFn: () => userService.getPublicProfile(shop!.ownerId),
+    enabled: !!shop?.ownerId,
+  });
+
+  const followShopMutation = useMutation({
+    mutationFn: () => (ownerProfileQuery.data?.isFollowing ? userService.unfollow(shop!.ownerId) : userService.follow(shop!.ownerId)),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['shop-owner-profile', shop?.ownerId] });
+    },
+  });
+
+  const chatWithShopMutation = useMutation({
+    mutationFn: () => chatService.getOrCreateConversation(shop!.ownerId),
+    onSuccess: (conv) => {
+      navigate('/chat', { state: { conversationId: conv.id } });
+    },
+  });
+
   if (isShopLoading) return <LoadingState message="Đang tải thông tin cửa hàng..." />;
   if (shopError || !shop) return <ErrorState title="Lỗi tải cửa hàng" message="Cửa hàng không tồn tại." onRetry={() => refetchShop()} />;
 
@@ -36,21 +61,51 @@ export const ShopDetailPage: React.FC = () => {
       </Button>
 
       {/* Shop Info Card */}
-      <Card style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', gap: '1.5rem', flexWrap: 'wrap' }}>
-        <div style={{ width: '80px', height: '80px', borderRadius: '50%', overflow: 'hidden', backgroundColor: '#f1f5f9', flexShrink: 0 }}>
-          <SafeImage src={shop.logoUrl} alt={shop.name} />
-        </div>
-        <div style={{ flex: 1 }}>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>{shop.name}</h2>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
-            {shop.description || 'Cửa hàng chất lượng cao trên MySocialApp'}
-          </p>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem', fontSize: '0.8125rem' }}>
-            <span style={{ color: 'var(--color-primary)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
-              <ShoppingBag size={14} /> {shop.productCount} sản phẩm đang bán
-            </span>
+      <Card style={{ padding: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '1.5rem', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', flex: '1 1 260px', minWidth: 0 }}>
+          <div style={{ width: '80px', height: '80px', borderRadius: '50%', overflow: 'hidden', backgroundColor: '#f1f5f9', flexShrink: 0, border: '2px solid var(--color-primary-light)' }}>
+            <SafeImage src={shop.avatarUrl || shop.logoUrl} alt={shop.name} />
+          </div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>{shop.name}</h2>
+            <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
+              {shop.description || 'Cửa hàng chất lượng cao trên Zola.vn'}
+            </p>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginTop: '0.5rem', fontSize: '0.8125rem', flexWrap: 'wrap' }}>
+              <span style={{ color: 'var(--color-primary)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}>
+                <ShoppingBag size={14} /> {shop.productCount} sản phẩm đang bán
+              </span>
+              {ownerProfileQuery.data && (
+                <span style={{ color: 'var(--color-text-muted)' }}>
+                  {ownerProfileQuery.data.followerCount ?? 0} người theo dõi
+                </span>
+              )}
+            </div>
           </div>
         </div>
+
+        {shop.ownerId && currentUser?.id.toLowerCase() !== shop.ownerId.toLowerCase() && (
+          <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', flexShrink: 0 }}>
+            <Button
+              variant={ownerProfileQuery.data?.isFollowing ? 'outline' : 'primary'}
+              size="sm"
+              isLoading={followShopMutation.isPending}
+              onClick={() => followShopMutation.mutate()}
+            >
+              {ownerProfileQuery.data?.isFollowing ? <UserCheck size={16} /> : <UserPlus size={16} />}
+              <span>{ownerProfileQuery.data?.isFollowing ? 'Đang theo dõi' : 'Theo dõi Shop'}</span>
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              isLoading={chatWithShopMutation.isPending}
+              onClick={() => chatWithShopMutation.mutate()}
+            >
+              <MessageSquare size={16} />
+              <span>Chat với Shop</span>
+            </Button>
+          </div>
+        )}
       </Card>
 
       {/* Shop Products Section */}
@@ -96,7 +151,7 @@ export const ShopDetailPage: React.FC = () => {
                 style={{ cursor: 'pointer', padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}
               >
                 <div style={{ height: '180px', width: '100%', backgroundColor: '#f1f5f9' }}>
-                  <SafeImage src={prod.images[0]?.url} alt={prod.name} style={{ width: '100%', height: '100%' }} />
+                  <SafeImage src={prod.images[0]?.imageUrl || prod.images[0]?.url} alt={prod.name} style={{ width: '100%', height: '100%' }} />
                 </div>
                 <div style={{ padding: '1rem', display: 'flex', flexDirection: 'column', flex: 1, gap: '0.5rem' }}>
                   <h4 style={{ fontSize: '0.9375rem', fontWeight: 600, lineClamp: 2, display: '-webkit-box', WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>

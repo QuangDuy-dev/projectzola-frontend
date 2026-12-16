@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageCircle, ThumbsDown, ThumbsUp, Send } from 'lucide-react';
+import { Bookmark, Check, Edit3, MessageCircle, Send, Share2, ThumbsDown, ThumbsUp, Trash2 } from 'lucide-react';
 import { Card } from '../../components/ui/Card';
 import { Button } from '../../components/ui/Button';
+import { Modal } from '../../components/ui/Modal';
+import { Textarea } from '../../components/ui/Textarea';
 import { SafeImage } from '../../components/common/SafeImage';
 import { SafeVideo } from '../../components/common/SafeVideo';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import { UserIdentity } from '../../components/common/UserIdentity';
 import { formatRelativeTime } from '../../utils/formatters';
-import { commentService } from '../../services/api/services';
+import { isPostSaved, toggleSavedPost } from '../../utils/savedPosts';
+import { commentService, postService } from '../../services/api/services';
+import { useAuthStore } from '../../stores/authStore';
 import type { FeedPostDto } from '../../types';
 
 export interface PostCardProps {
@@ -20,8 +24,57 @@ export interface PostCardProps {
 export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) => {
   const [showComments, setShowComments] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [isEditOpen, setIsEditOpen] = useState(false);
+  const [editContent, setEditContent] = useState(post.content);
+  const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isCopiedShare, setIsCopiedShare] = useState(false);
+  const currentUser = useAuthStore((s) => s.user);
+  const [isSaved, setIsSaved] = useState(() => isPostSaved(currentUser?.id, post.id));
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+
+  const authorId = post.author?.id || post.userId || '';
+  const isAuthor = !!currentUser && authorId.toLowerCase() === currentUser.id.toLowerCase();
+
+  const updatePostMutation = useMutation({
+    mutationFn: (content: string) => postService.update(post.id, { content }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['feed', 'social'], refetchType: 'active' }),
+        queryClient.invalidateQueries({ queryKey: ['feed', 'videos'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-posts'] }),
+      ]);
+      setIsEditOpen(false);
+    },
+  });
+
+  const deletePostMutation = useMutation({
+    mutationFn: () => postService.delete(post.id),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['feed', 'social'], refetchType: 'active' }),
+        queryClient.invalidateQueries({ queryKey: ['feed', 'videos'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-posts'] }),
+      ]);
+      setIsDeleteOpen(false);
+    },
+  });
+
+  const handleShare = async () => {
+    const shareUrl = `${window.location.origin}/feed?post=${post.id}`;
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      setIsCopiedShare(true);
+      window.setTimeout(() => setIsCopiedShare(false), 2000);
+    } catch {
+      window.prompt('Sao chép liên kết bài viết:', shareUrl);
+    }
+  };
+
+  const handleToggleSave = () => {
+    const next = toggleSavedPost(currentUser?.id, post.id);
+    setIsSaved(next);
+  };
 
   // Comments query
   const commentsQuery = useQuery({
@@ -64,14 +117,42 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
       }}
     >
       {/* Author Header */}
-      <UserIdentity
-        userId={post.author?.id || post.userId}
-        displayName={post.author?.displayName || post.authorName || 'Người dùng'}
-        username={post.author?.username}
-        avatarUrl={post.author?.avatarUrl || post.authorAvatarUrl}
-        timestamp={post.createdAt}
-        avatarSize={42}
-      />
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.5rem' }}>
+        <UserIdentity
+          userId={authorId}
+          displayName={post.author?.displayName || post.authorName || 'Người dùng'}
+          username={post.author?.username}
+          avatarUrl={post.author?.avatarUrl || post.authorAvatarUrl}
+          timestamp={post.createdAt}
+          avatarSize={42}
+        />
+        {isAuthor && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', flexShrink: 0 }}>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => {
+                setEditContent(post.content);
+                setIsEditOpen(true);
+              }}
+              title="Sửa bài viết"
+            >
+              <Edit3 size={14} />
+              <span>Sửa</span>
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsDeleteOpen(true)}
+              style={{ color: 'var(--color-danger)' }}
+              title="Xóa bài viết"
+            >
+              <Trash2 size={14} />
+              <span>Xóa</span>
+            </Button>
+          </div>
+        )}
+      </div>
 
       {/* Post Text */}
       <p style={{ fontSize: '0.9375rem', lineHeight: '1.65', whiteSpace: 'pre-line', color: 'var(--color-text)', letterSpacing: '-0.01em' }}>
@@ -156,11 +237,13 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: '0.35rem',
           borderTop: '1px solid rgba(226, 232, 240, 0.6)',
           paddingTop: '0.625rem',
         }}
       >
-        <div style={{ display: 'flex', gap: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
           <Button
             variant={post.currentUserReaction === 'Like' ? 'primary' : 'ghost'}
             size="sm"
@@ -180,10 +263,22 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
           </Button>
         </div>
 
-        <Button variant="ghost" size="sm" onClick={() => setShowComments((prev) => !prev)}>
-          <MessageCircle size={16} />
-          <span>Bình luận</span>
-        </Button>
+        <div style={{ display: 'flex', gap: '0.35rem', flexWrap: 'wrap' }}>
+          <Button variant="ghost" size="sm" onClick={() => setShowComments((prev) => !prev)}>
+            <MessageCircle size={16} />
+            <span>Bình luận</span>
+          </Button>
+
+          <Button variant="ghost" size="sm" onClick={handleShare}>
+            {isCopiedShare ? <Check size={16} color="var(--color-success)" /> : <Share2 size={16} />}
+            <span>{isCopiedShare ? 'Đã chép link' : 'Chia sẻ'}</span>
+          </Button>
+
+          <Button variant={isSaved ? 'primary' : 'ghost'} size="sm" onClick={handleToggleSave}>
+            <Bookmark size={16} />
+            <span>{isSaved ? 'Đã lưu' : 'Lưu bài'}</span>
+          </Button>
+        </div>
       </div>
 
       {/* Comments Drawer */}
@@ -288,6 +383,53 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
           </div>
         </div>
       )}
+      {/* Edit Post Modal */}
+      <Modal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} title="Chỉnh sửa bài viết" maxWidth="520px">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!editContent.trim()) return;
+            updatePostMutation.mutate(editContent.trim());
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+        >
+          <Textarea
+            value={editContent}
+            onChange={(e) => setEditContent(e.target.value)}
+            rows={4}
+            placeholder="Nội dung bài viết..."
+            required
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <Button type="button" variant="ghost" onClick={() => setIsEditOpen(false)}>
+              Hủy
+            </Button>
+            <Button type="submit" variant="primary" isLoading={updatePostMutation.isPending}>
+              Lưu thay đổi
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Post Confirmation Modal */}
+      <Modal isOpen={isDeleteOpen} onClose={() => setIsDeleteOpen(false)} title="Xóa bài viết" maxWidth="420px">
+        <p style={{ fontSize: '0.9375rem', color: 'var(--color-text)', marginBottom: '1.25rem' }}>
+          Bạn có chắc chắn muốn xóa bài viết này? Hành động này không thể hoàn tác.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+          <Button type="button" variant="ghost" onClick={() => setIsDeleteOpen(false)}>
+            Hủy
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            isLoading={deletePostMutation.isPending}
+            onClick={() => deletePostMutation.mutate()}
+          >
+            Xóa bài viết
+          </Button>
+        </div>
+      </Modal>
     </Card>
   );
 };

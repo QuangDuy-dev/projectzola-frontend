@@ -19,13 +19,15 @@ export const Modal: React.FC<ModalProps> = ({
   maxWidth = '500px',
 }) => {
   useEffect(() => {
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' || e.key === 'Esc') {
+        e.stopPropagation();
         onClose();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    document.addEventListener('keydown', handleKeyDown, true);
+    return () => document.removeEventListener('keydown', handleKeyDown, true);
   }, [isOpen, onClose]);
 
   if (!isOpen) return null;
@@ -71,7 +73,10 @@ export const Modal: React.FC<ModalProps> = ({
           >
             <h3 style={{ fontSize: '1.125rem', fontWeight: 600 }}>{title}</h3>
             <button
+              type="button"
               onClick={onClose}
+              aria-label="Đóng"
+              title="Đóng"
               style={{
                 color: 'var(--color-text-muted)',
                 padding: '0.25rem',

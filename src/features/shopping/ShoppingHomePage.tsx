@@ -96,7 +96,7 @@ export const ShoppingHomePage: React.FC = () => {
                     boxShadow: 'var(--shadow-glow)',
                   }}
                 >
-                  🔥 ZOLA MALL
+                  🔥 ZOLA.VN MALL
                 </span>
                 <span style={{ fontSize: '0.8rem', color: 'rgba(255, 255, 255, 0.75)' }}>• 100% Gian hàng chính hãng</span>
               </div>
@@ -383,7 +383,7 @@ export const ShoppingHomePage: React.FC = () => {
                     style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '1rem', padding: '1.25rem', borderRadius: 'var(--radius-md)' }}
                   >
                     <div style={{ width: '54px', height: '54px', borderRadius: '50%', overflow: 'hidden', backgroundColor: '#e2e8f0', flexShrink: 0, border: '2px solid var(--color-primary-light)' }}>
-                      <SafeImage src={shop.logoUrl} alt={shop.name} />
+                      <SafeImage src={shop.logoUrl || (shop as any).avatarUrl} alt={shop.name} />
                     </div>
 
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>

@@ -5,7 +5,7 @@ import { Badge } from '../../components/ui/Badge';
 import { LoadingState } from '../../components/common/LoadingState';
 import { EmptyState } from '../../components/common/EmptyState';
 import { ErrorState } from '../../components/common/ErrorState';
-import { formatDate } from '../../utils/formatters';
+import { formatDate, formatDeviceInfo } from '../../utils/formatters';
 import type { UserSessionDto } from '../../types';
 
 export interface ActiveSessionsPanelProps {
@@ -156,8 +156,11 @@ export function ActiveSessionsPanel({
 
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                      <span style={{ fontWeight: 600, fontSize: '0.9375rem', color: 'var(--color-text)' }}>
-                        {session.deviceInfo}
+                      <span
+                        title={session.deviceInfo}
+                        style={{ fontWeight: 600, fontSize: '0.9375rem', color: 'var(--color-text)' }}
+                      >
+                        {formatDeviceInfo(session.deviceInfo)}
                       </span>
                       {session.isCurrent && (
                         <Badge variant="success">Thiết bị hiện tại</Badge>

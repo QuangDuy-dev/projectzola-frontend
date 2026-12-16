@@ -1,128 +1,113 @@
-# MySocialApp — React Web Demo Client (Phase 8)
+# MySocialApp (Zola) — Web App Frontend
 
-Ứng dụng web React hoàn chỉnh (Client SPA) dành cho dự án **MySocialApp**, kết nối trực tiếp đến toàn bộ hệ thống ASP.NET Core Web API (Phase 1 → Phase 7).
+Ứng dụng web **React 19 + TypeScript + Vite 8** cho nền tảng mạng xã hội lai **TikTok + Zalo + Shopee + Chatbot AI**, triển khai trực tiếp trên **Cloudflare Workers Static Assets**.
 
----
-
-## 1. Kiến Trúc & Công Nghệ
-
-Ứng dụng tuân thủ nghiêm ngặt nguyên lý **Replaceable UI** và phân tách tầng rõ ràng:
-- **UI Components & Pages**: Chỉ render giao diện, gọi Custom Hooks hoặc Services; không chứa logic mạng thô, xử lý JWT thủ công hay bóc tách socket/SSE trực tiếp.
-- **State Management**: Zustand lưu trữ phiên đăng nhập (`authStore`) và trạng thái giao diện (`uiStore`) với persistence vào `localStorage`.
-- **Server Cache & Async Flow**: TanStack Query (React Query) quản lý cache, invalidate tự động, retry và pagination (cả Cursor-based và Page/PageSize).
-- **Realtime Integration**:
-  - Chat & Thông báo: `@microsoft/signalr` kết nối tới `/hubs/chat` với tự động kết nối lại (`withAutomaticReconnect`).
-  - Trợ lý AI (Ollama): Fetch API với `ReadableStream` bóc tách SSE line-by-line từ `POST /api/chatbot/chat/stream`.
-- **Media Safety**: `resolveMediaUrl()` tự động chuẩn hóa URL tĩnh `/media/...` từ backend, tuyệt đối không rò rỉ đường dẫn file Windows cục bộ.
-
-### Công Nghệ Sử Dụng
-- **React 19** + **TypeScript** + **Vite 8**
-- **React Router v7** (Declarative Routing với `ProtectedRoute` & `RoleRoute`)
-- **TanStack Query v5**
-- **Axios** (kèm interceptor tự động gán Bearer JWT và xử lý 401 unwrap)
-- **Zustand v5**
-- **@microsoft/signalr v10**
-- **Lucide React**
-- **Vitest** (Unit tests cho Auth Store, Media Resolver, SSE Parser, Order Status)
+- **Web Live (Production):** `https://projectzola-frontend.qduy173.workers.dev`
+- **Backend API (Railway):** `https://projectzola-server-production.up.railway.app`
+- **Repo Backend:** [`QuangDuy-dev/projectzola-server`](https://github.com/QuangDuy-dev/projectzola-server)
 
 ---
 
-## 2. Tài Khoản Thử Nghiệm (Seed Accounts)
+## 1. Cài đặt & Chạy nhanh cho đồng đội (2 phút)
 
-Hệ thống cung cấp sẵn các tài khoản seed phục vụ kiểm thử phân quyền ngay tại trang Đăng nhập và Bảng chẩn đoán `/dev/api`:
+### Yêu cầu
+- **Node.js ≥ 20** (kèm `npm`)
 
-| Vai trò (Role) | Tên đăng nhập (Username) | Mật khẩu (Password) | Quyền hạn & Chức năng |
-| :--- | :--- | :--- | :--- |
-| **User (Buyer)** | `user1` | `User@123` | Bảng tin, Video Shorts, Mua hàng, Giỏ hàng, Đặt đơn, Hủy đơn Pending, Chat, AI Bot |
-| **ShopOwner** | `shopowner1` | `Shop@123` | Kênh Chủ Shop: Duyệt đơn (Confirm → Prepare → Ready), Quản lý sản phẩm, Doanh thu đơn Delivered |
-| **Shipper** | `shipper1` | `Shipper@123` | Bảng tin Shipper: Nhận đơn `WaitingForPickup` (khóa lạc quan 409), Lấy hàng, Giao hàng, Doanh thu giao vận |
-| **Admin** | `admin` | `Admin@123` | Quản trị toàn hệ thống: Xem người dùng, Khóa/Mở tài khoản, Xóa bài viết vi phạm, Doanh thu sàn, Danh mục |
-
----
-
-## 3. Cài Đặt & Chạy Ứng Dụng
-
-### Yêu Cầu Môi Trường
-- Node.js ≥ 18
-- Backend ASP.NET Core đang chạy tại `http://localhost:5114`
-- (Tùy chọn) Ollama đang chạy model `qwen3.5:4b` tại `http://localhost:11434`
-
-### Cấu Hình Biến Môi Trường (`.env`)
-Tạo file `.env` tại thư mục `client/web app`:
-```env
-VITE_API_BASE_URL=http://localhost:5114
+### Bước 1: Clone repo & cài thư viện
+```bash
+git clone <LINK_REPO_FRONTEND>
+cd <ten-thu-muc-repo>
+npm install
 ```
 
-### Các Lệnh Thực Thi
+### Bước 2: Chọn chế độ kết nối Backend (tạo file `.env.local`)
+Tạo file `.env.local` ở thư mục gốc của repo frontend (file này nằm trong `.gitignore`, không đẩy lên Git):
+
+- **Cách 1 — Chỉ làm Frontend / UI (Khuyên dùng, KHÔNG cần cài .NET hay Database):**
+  Kết nối thẳng lên Backend Production trên Railway:
+  ```env
+  VITE_API_BASE_URL=https://projectzola-server-production.up.railway.app
+  ```
+  *(Lưu ý: Nếu gặp lỗi CORS khi chạy `http://localhost:5173`, báo trưởng nhóm thêm biến `Cors__AllowedOrigins__1=http://localhost:5173` trên Railway).*
+
+- **Cách 2 — Làm Full-stack (Sửa cả Backend lẫn Frontend):**
+  Chạy Backend trên máy local (nối với nhánh **Neon DB Branch** riêng của bạn — xem hướng dẫn tại README của repo Backend), rồi đặt:
+  ```env
+  VITE_API_BASE_URL=http://localhost:5114
+  ```
+
+### Bước 3: Chạy dự án
 ```bash
-# Di chuyển vào thư mục client
-cd "d:\Projectzola\client\web app"
-
-# Cài đặt thư viện (nếu chưa cài)
-npm install
-
-# Chạy môi trường phát triển (HMR)
+# Chạy dev server (mặc định http://localhost:5173)
 npm run dev
 
-# Chạy kiểm thử tự động (Vitest)
+# Chạy unit test (Vitest)
 npm test
 
-# Build ứng dụng sản xuất
-npm run build
+# Kiểm tra lint
+npm run lint
 
-# Xem thử bản build production
-npm run preview
+# Build thử bản production
+npm run build
 ```
 
 ---
 
-## 4. Danh Sách Phân Hệ Chức Năng (Modules)
+## 2. Tài khoản thử nghiệm (Seed Accounts)
 
-1. **Authentication (`/login`, `/register`)**:
-   - Đăng nhập JWT, đăng ký tài khoản.
-   - Nút 1-click chuyển nhanh 4 tài khoản mẫu.
-2. **Social Feed (`/feed`)**:
-   - Phân trang Cursor vô tận (Infinite Scroll).
-   - Đăng bài viết hỗ trợ tối đa 10 ảnh hoặc 1 video (≤ 60s).
-   - Tương tác Thích (Like), Không thích (Dislike), Bình luận đa cấp.
-3. **Shorts Video Feed (`/shorts`)**:
-   - Trình phát video dọc tỉ lệ 9:16.
-   - Tự động phát video đang xem, tạm dừng video cũ, preload metadata video kế tiếp.
-   - Tương tác thả tim, xem tác giả và chuyển video dạng cuộn snap.
-4. **Shopping & Search (`/shop`, `/products/:id`, `/shops/:id`)**:
-   - Tìm kiếm sản phẩm thời gian thực (Debounce 300ms).
-   - Lọc theo danh mục, khoảng giá, sắp xếp giá/thời gian.
-   - Tìm kiếm gian hàng và xem chi tiết Shop.
-5. **Cart & Multi-Shop Checkout (`/cart`)**:
-   - Gom nhóm sản phẩm theo từng Shop riêng biệt.
-   - Đặt hàng tách thành các đơn hàng độc lập theo Shop.
-6. **Buyer Orders (`/orders`)**:
-   - Theo dõi trạng thái đơn hàng: `Pending` → `Confirmed` → `Preparing` → `WaitingForPickup` → `Shipping` → `Delivered`.
-   - Nút hủy đơn **chỉ hiển thị và cho phép khi đơn ở trạng thái `Pending`**.
-7. **Shop Owner Channel (`/shop-owner`)**:
-   - Quy trình chuyển trạng thái đơn hàng: Xác nhận → Chuẩn bị → Sẵn sàng giao.
-   - Thêm/sửa/xóa sản phẩm, upload ảnh sản phẩm.
-   - Thống kê doanh thu theo khoảng ngày dựa trên đơn `Delivered` có `DeliveredAt`.
-8. **Shipper Dashboard (`/shipper`)**:
-   - Danh sách đơn hàng khả dụng (`WaitingForPickup`).
-   - Nhận đơn an toàn (xử lý xung đột đồng thời 409 khi nhiều shipper cùng nhận).
-   - Xác nhận Đã lấy hàng (`Shipping`) → Đã giao thành công (`Delivered`).
-   - Thống kê thu nhập giao hàng theo khoảng thời gian.
-9. **Admin Dashboard (`/admin`)**:
-   - Quản lý người dùng, khóa tài khoản vi phạm.
-   - Kiểm duyệt và xóa bài viết.
-   - Xem tổng doanh thu toàn sàn và tạo mới danh mục sản phẩm.
-10. **Realtime Chat (`/chat`)**:
-    - Danh sách hội thoại và chi tiết tin nhắn theo thời gian thực (SignalR).
-    - Tạo cuộc trò chuyện mới, gửi tin nhắn tức thời.
-11. **Realtime Notifications (`/notifications`)**:
-    - Chuông thông báo hiển thị số lượng chưa đọc realtime.
-    - Hỗ trợ đầy đủ sự kiện Mạng xã hội (Follow, Like, Comment) và Mua sắm (Đổi trạng thái đơn hàng).
-12. **AI Chatbot Assistant (`/assistant`)**:
-    - Streaming phản hồi từng token qua Server-Sent Events (SSE).
-    - Trạng thái "Đang suy nghĩ...", ngữ cảnh bộ nhớ trượt 5 phút, nút xóa phiên hội thoại.
-13. **User Profile (`/profile`, `/profile/:userId`)**:
-    - Xem thông tin tài khoản, danh sách bài viết, số lượng follow/following.
-    - Cập nhật thông tin cá nhân và tải lên ảnh đại diện WebP.
-14. **API Diagnostic Panel (`/dev/api`)**:
-    - Kiểm tra sức khỏe kết nối API, SignalR Hub, Ollama Model, giải mã JWT Claims, sao chép token, kiểm tra phân giải URL media.
+Hệ thống có sẵn 4 tài khoản mẫu (có nút đăng nhập nhanh tại `/login` và bảng chẩn đoán tại `/dev/api`):
+
+| Vai trò (Role) | Username | Password | Chức năng chính |
+| :--- | :--- | :--- | :--- |
+| **User (Buyer)** | `user1` | `User@123` | Bảng tin, Shorts, Mua hàng, Giỏ hàng, Đặt/Hủy đơn, Chat SignalR, Gọi điện, AI Bot |
+| **ShopOwner** | `shopowner1` | `Shop@123` | Kênh Chủ Shop: Duyệt đơn (`Confirm → Prepare → Ready`), Quản lý sản phẩm, Doanh thu |
+| **Shipper** | `shipper1` | `Shipper@123` | Nhận đơn `WaitingForPickup`, Lấy hàng (`Shipping`), Giao thành công (`Delivered`) |
+| **Admin** | `admin` | `Admin@123` | Quản lý người dùng, Khóa/Mở tài khoản, Xóa bài vi phạm, Doanh thu sàn, Danh mục |
+
+---
+
+## 3. Deploy tự động lên Cloudflare Workers
+
+Dự án được cấu hình sẵn trong [`wrangler.jsonc`](./wrangler.jsonc) với `"not_found_handling": "single-page-application"` để hỗ trợ React Router (không cần tạo file `_redirects`).
+
+- Mỗi khi merge code vào nhánh `main`, Cloudflare tự động chạy:
+  1. **Build command:** `npm run build`
+  2. **Deploy command:** `npx wrangler deploy`
+- **Lưu ý biến môi trường trên Cloudflare:**
+  Biến `VITE_API_BASE_URL` phải đặt trong **Settings -> Build -> Variables and secrets** (vì Vite nhúng biến `VITE_*` ngay lúc build). Sau khi đổi biến, bấm **Retry deployment** để áp dụng.
+
+---
+
+## 4. Kiến trúc & Công nghệ
+
+- **Core:** React 19, TypeScript, Vite 8, React Router v7 (`ProtectedRoute` & `RoleRoute`)
+- **State & Data Fetching:** Zustand v5 (`authStore`, `uiStore` lưu `localStorage`), TanStack Query v5, Axios (tự gán JWT & refresh token)
+- **Realtime:** `@microsoft/signalr` v10 (`/hubs/chat` — chat, thông báo, trạng thái online, WebRTC signaling)
+- **AI Streaming:** Fetch `ReadableStream` đọc SSE từ `POST /api/chatbot/chat/stream`
+- **Media:** Tự động hiển thị trực tiếp ảnh/video/âm thanh từ **Cloudflare R2 CDN** hoặc `/media` khi chạy local
+
+---
+
+## 5. Danh sách phân hệ chức năng (Modules)
+
+1. **Authentication (`/login`, `/register`):** Đăng nhập JWT, đăng ký xác thực OTP qua Gmail.
+2. **Social Feed (`/feed`):** Infinite scroll (cursor pagination), đăng bài tối đa 10 ảnh hoặc 1 video (≤ 60s), like/dislike, bình luận.
+3. **Shorts Video (`/shorts`):** Trình phát video dọc 9:16, cuộn snap, tự động phát/tạm dừng.
+4. **Shopping & Search (`/shop`, `/products/:id`, `/shops/:id`):** Tìm kiếm sản phẩm/gian hàng, lọc theo danh mục & giá.
+5. **Cart & Checkout (`/cart`, `/orders`):** Giỏ hàng tách theo từng Shop, theo dõi và hủy đơn `Pending`.
+6. **Shop Owner (`/shop-owner`):** Quản lý sản phẩm, xử lý đơn hàng, thống kê doanh thu.
+7. **Shipper (`/shipper`):** Nhận đơn và cập nhật trạng thái giao vận.
+8. **Admin (`/admin`):** Quản trị người dùng, kiểm duyệt bài viết, quản lý danh mục và doanh thu toàn sàn.
+9. **Realtime Chat & Call (`/chat`):** Chat 1-1, chat nhóm, gửi ảnh/video/audio, bình chọn (poll), gọi thoại/video WebRTC.
+10. **Realtime Notifications (`/notifications`):** Thông báo thời gian thực cho tương tác mạng xã hội và đơn hàng.
+11. **AI Assistant (`/assistant`):** Trợ lý AI streaming SSE.
+12. **User Profile (`/profile`, `/profile/:userId`):** Trang cá nhân, theo dõi/kết bạn, cập nhật avatar.
+13. **API Diagnostic (`/dev/api`):** Kiểm tra kết nối API, SignalR, JWT claims và media URL.
+
+---
+
+## 6. Quy ước làm việc nhóm (Git Workflow)
+
+1. Tạo nhánh riêng từ `main`: `git checkout -b feat/<ten-tinh-nang>` hoặc `fix/<ten-loi>`.
+2. Không commit `.env`, `.env.local`.
+3. Chạy `npm run build` và `npm test` không lỗi trước khi tạo Pull Request vào `main`.

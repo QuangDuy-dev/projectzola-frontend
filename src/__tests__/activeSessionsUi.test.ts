@@ -97,4 +97,28 @@ describe('ActiveSessionsPanel [OFFLOAD_TO_DEV2]', () => {
 
     expect(html.trim().length).toBeGreaterThan(0);
   });
+
+  it('formats raw User-Agent strings into friendly Vietnamese device names', async () => {
+    const ActiveSessionsPanel = await loadPanel();
+    const rawUaSessions: UserSessionDto[] = [
+      {
+        id: 'sess-ua-1',
+        deviceInfo: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36',
+        ipAddress: '127.0.0.1',
+        createdAt: '2026-11-18T10:00:00Z',
+        lastUsedAt: '2026-11-19T02:00:00Z',
+        expiresAt: '2026-11-25T10:00:00Z',
+        isCurrent: true,
+      },
+    ];
+    const html = renderToStaticMarkup(
+      React.createElement(ActiveSessionsPanel, {
+        sessions: rawUaSessions,
+        onRevokeSession: () => undefined,
+        onLogoutAll: () => undefined,
+      })
+    );
+
+    expect(html).toContain('Chrome trên Windows');
+  });
 });

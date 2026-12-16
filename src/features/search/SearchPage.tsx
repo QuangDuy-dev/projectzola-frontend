@@ -61,6 +61,9 @@ const DATE_OPTIONS: { value: SearchDateRange; label: string }[] = [
   { value: 'month', label: 'Tháng này' },
 ];
 
+const getTotal = (res?: { totalItems?: number; totalCount?: number; items?: unknown[] }) =>
+  res?.totalItems ?? res?.totalCount ?? res?.items?.length ?? 0;
+
 export const SearchPage: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -77,14 +80,14 @@ export const SearchPage: React.FC = () => {
   const pageSize = 10;
 
   const [localQuery, setLocalQuery] = useState(q);
-  const [isMobile, setIsMobile] = useState(window.innerWidth <= 860);
+  const [isMobile, setIsMobile] = useState(window.innerWidth <= 960);
 
   useEffect(() => {
     setLocalQuery(q);
   }, [q]);
 
   useEffect(() => {
-    const onResize = () => setIsMobile(window.innerWidth <= 860);
+    const onResize = () => setIsMobile(window.innerWidth <= 960);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
   }, []);
@@ -139,6 +142,7 @@ export const SearchPage: React.FC = () => {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
+          flexWrap: 'wrap',
           gap: '0.85rem',
           padding: '0.85rem 1rem',
           borderRadius: 'var(--radius-lg)',
@@ -156,7 +160,7 @@ export const SearchPage: React.FC = () => {
           e.currentTarget.style.boxShadow = 'none';
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: '1 1 200px' }}>
           <UserAvatar
             avatarUrl={u.avatarUrl}
             displayName={u.displayName || u.username}
@@ -193,6 +197,7 @@ export const SearchPage: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
+            style={{ flexShrink: 0 }}
             onClick={(e) => {
               e.stopPropagation();
               navigate('/profile');
@@ -201,19 +206,21 @@ export const SearchPage: React.FC = () => {
             Trang cá nhân
           </Button>
         ) : (
-          <FriendActionButton
-            targetUserId={u.id}
-            friendshipStatus={effectiveStatus}
-            friendRequestId={effectiveRequestId}
-            displayName={u.displayName}
-            size="sm"
-            onStatusChange={(nextStatus, nextRequestId) => {
-              setFriendOverrides((prev) => ({
-                ...prev,
-                [u.id]: { status: nextStatus, requestId: nextRequestId ?? null },
-              }));
-            }}
-          />
+          <div style={{ flexShrink: 0 }}>
+            <FriendActionButton
+              targetUserId={u.id}
+              friendshipStatus={effectiveStatus}
+              friendRequestId={effectiveRequestId}
+              displayName={u.displayName}
+              size="sm"
+              onStatusChange={(nextStatus, nextRequestId) => {
+                setFriendOverrides((prev) => ({
+                  ...prev,
+                  [u.id]: { status: nextStatus, requestId: nextRequestId ?? null },
+                }));
+              }}
+            />
+          </div>
         )}
       </div>
     );
@@ -283,6 +290,7 @@ export const SearchPage: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
+        flexWrap: 'wrap',
         gap: '0.85rem',
         padding: '0.85rem 1rem',
         borderRadius: 'var(--radius-lg)',
@@ -300,7 +308,7 @@ export const SearchPage: React.FC = () => {
         e.currentTarget.style.boxShadow = 'none';
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: '1 1 200px' }}>
         <div
           style={{
             width: '50px',
@@ -340,6 +348,7 @@ export const SearchPage: React.FC = () => {
       <Button
         variant="outline"
         size="sm"
+        style={{ flexShrink: 0 }}
         onClick={(e) => {
           e.stopPropagation();
           navigate(`/shops/${s.id}`);
@@ -352,6 +361,7 @@ export const SearchPage: React.FC = () => {
 
   const renderPostCard = (post: PostDto, isShort = false) => {
     const firstMedia = post.media?.[0];
+    const mediaUrl = firstMedia?.url || firstMedia?.storageUrl;
     const authorName = post.displayName || post.authorName || post.username;
     const authorAvatar = post.userAvatarUrl || post.authorAvatarUrl;
 
@@ -392,9 +402,9 @@ export const SearchPage: React.FC = () => {
             }}
           >
             {firstMedia.mediaType === 'Video' || isShort ? (
-              <SafeVideo src={firstMedia.url} style={{ width: '100%', maxHeight: '340px', objectFit: 'contain' }} />
+              <SafeVideo videoUrl={mediaUrl} posterUrl={firstMedia.thumbnailUrl} style={{ width: '100%', maxHeight: '340px', objectFit: 'contain' }} />
             ) : (
-              <SafeImage src={firstMedia.url} alt="Post media" style={{ width: '100%', maxHeight: '340px', objectFit: 'cover' }} />
+              <SafeImage src={mediaUrl} alt="Post media" style={{ width: '100%', maxHeight: '340px', objectFit: 'cover' }} />
             )}
           </div>
         )}
@@ -471,11 +481,11 @@ export const SearchPage: React.FC = () => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         {hasUsers && (
           <Card>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Users size={18} color="var(--color-primary)" /> Mọi người ({data.users.totalCount})
+                <Users size={18} color="var(--color-primary)" /> Mọi người ({getTotal(data.users)})
               </h3>
-              <Button variant="ghost" size="sm" onClick={() => updateParams({ type: 'users', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'users', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -487,11 +497,11 @@ export const SearchPage: React.FC = () => {
 
         {hasProducts && (
           <Card>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShoppingBag size={18} color="var(--color-primary)" /> Sản phẩm ({data.products.totalCount})
+                <ShoppingBag size={18} color="var(--color-primary)" /> Sản phẩm ({getTotal(data.products)})
               </h3>
-              <Button variant="ghost" size="sm" onClick={() => updateParams({ type: 'products', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'products', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -503,11 +513,11 @@ export const SearchPage: React.FC = () => {
 
         {hasShops && (
           <Card>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Store size={18} color="var(--color-primary)" /> Cửa hàng ({data.shops.totalCount})
+                <Store size={18} color="var(--color-primary)" /> Cửa hàng ({getTotal(data.shops)})
               </h3>
-              <Button variant="ghost" size="sm" onClick={() => updateParams({ type: 'shops', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'shops', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -519,11 +529,11 @@ export const SearchPage: React.FC = () => {
 
         {hasPosts && (
           <Card>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <FileText size={18} color="var(--color-primary)" /> Bài viết ({data.posts.totalCount})
+                <FileText size={18} color="var(--color-primary)" /> Bài viết ({getTotal(data.posts)})
               </h3>
-              <Button variant="ghost" size="sm" onClick={() => updateParams({ type: 'posts', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'posts', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -535,11 +545,11 @@ export const SearchPage: React.FC = () => {
 
         {hasShorts && (
           <Card>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Film size={18} color="var(--color-primary)" /> Thước phim ({data.shorts.totalCount})
+                <Film size={18} color="var(--color-primary)" /> Thước phim ({getTotal(data.shorts)})
               </h3>
-              <Button variant="ghost" size="sm" onClick={() => updateParams({ type: 'shorts', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'shorts', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -563,12 +573,12 @@ export const SearchPage: React.FC = () => {
       return (
         <Card>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem' }}>
-            Mọi người ({res.totalCount})
+            Mọi người ({getTotal(res)})
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             {res.items.map(renderUserCard)}
           </div>
-          {renderPagination(res.totalPages, res.page, res.totalCount)}
+          {renderPagination(res.totalPages, res.page, getTotal(res))}
         </Card>
       );
     }
@@ -581,12 +591,12 @@ export const SearchPage: React.FC = () => {
       return (
         <Card>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem' }}>
-            Sản phẩm ({res.totalCount})
+            Sản phẩm ({getTotal(res)})
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '0.75rem' }}>
             {res.items.map(renderProductCard)}
           </div>
-          {renderPagination(res.totalPages, res.page, res.totalCount)}
+          {renderPagination(res.totalPages, res.page, getTotal(res))}
         </Card>
       );
     }
@@ -599,12 +609,12 @@ export const SearchPage: React.FC = () => {
       return (
         <Card>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem' }}>
-            Cửa hàng ({res.totalCount})
+            Cửa hàng ({getTotal(res)})
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
             {res.items.map(renderShopCard)}
           </div>
-          {renderPagination(res.totalPages, res.page, res.totalCount)}
+          {renderPagination(res.totalPages, res.page, getTotal(res))}
         </Card>
       );
     }
@@ -617,10 +627,10 @@ export const SearchPage: React.FC = () => {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
-            Bài viết ({res.totalCount})
+            Bài viết ({getTotal(res)})
           </h3>
           {res.items.map((p) => renderPostCard(p, false))}
-          {renderPagination(res.totalPages, res.page, res.totalCount)}
+          {renderPagination(res.totalPages, res.page, getTotal(res))}
         </div>
       );
     }
@@ -633,10 +643,10 @@ export const SearchPage: React.FC = () => {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
-            Thước phim ({res.totalCount})
+            Thước phim ({getTotal(res)})
           </h3>
           {res.items.map((p) => renderPostCard(p, true))}
-          {renderPagination(res.totalPages, res.page, res.totalCount)}
+          {renderPagination(res.totalPages, res.page, getTotal(res))}
         </div>
       );
     }
@@ -645,11 +655,11 @@ export const SearchPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1.5rem', alignItems: 'flex-start' }}>
+    <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1.5rem', alignItems: 'flex-start', width: '100%', maxWidth: '100%', minWidth: 0 }}>
       {/* Left Sidebar: Kết quả tìm kiếm & Bộ lọc */}
       <aside
         style={{
-          width: isMobile ? '100%' : '280px',
+          width: isMobile ? '100%' : '230px',
           flexShrink: 0,
           position: isMobile ? 'static' : 'sticky',
           top: 'calc(var(--header-height) + 1.25rem)',
@@ -768,8 +778,8 @@ export const SearchPage: React.FC = () => {
       {/* Right Main Area */}
       <div style={{ flex: 1, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
         {/* Inline Search Form (great for mobile & quick refinement) */}
-        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '0.5rem' }}>
-          <div style={{ flex: 1, position: 'relative', display: 'flex', alignItems: 'center' }}>
+        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '0.5rem', width: '100%', minWidth: 0 }}>
+          <div style={{ flex: 1, minWidth: 0, position: 'relative', display: 'flex', alignItems: 'center' }}>
             <Search size={16} color="var(--color-text-muted)" style={{ position: 'absolute', left: '0.85rem' }} />
             <input
               type="text"
@@ -778,6 +788,7 @@ export const SearchPage: React.FC = () => {
               placeholder="Tìm kiếm bài viết, mọi người, thước phim, sản phẩm, cửa hàng..."
               style={{
                 width: '100%',
+                minWidth: 0,
                 height: '42px',
                 padding: '0 0.9rem 0 2.4rem',
                 borderRadius: 'var(--radius-full)',
@@ -789,7 +800,7 @@ export const SearchPage: React.FC = () => {
               }}
             />
           </div>
-          <Button type="submit" variant="primary">
+          <Button type="submit" variant="primary" style={{ flexShrink: 0 }}>
             Tìm kiếm
           </Button>
         </form>

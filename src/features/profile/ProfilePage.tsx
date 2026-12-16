@@ -16,10 +16,11 @@ import {
   Copy,
   Check,
   KeyRound,
+  Trash2,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import { authService, chatService, friendsService, userService } from '../../services/api/services';
+import { authService, chatService, friendsService, postService, userService } from '../../services/api/services';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import { FriendActionButton } from '../../components/common/FriendActionButton';
 import { AutoReplySettingsModal } from '../chat/components/AutoReplySettingsModal';
@@ -30,6 +31,7 @@ import { Button } from '../../components/ui/Button';
 import { Card } from '../../components/ui/Card';
 import { Input } from '../../components/ui/Input';
 import { Modal } from '../../components/ui/Modal';
+import { Textarea } from '../../components/ui/Textarea';
 import { LoadingState } from '../../components/common/LoadingState';
 import { ErrorState } from '../../components/common/ErrorState';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -56,6 +58,9 @@ export const ProfilePage: React.FC = () => {
   const [isAutoReplyOpen, setIsAutoReplyOpen] = useState(false);
   const [isCopiedId, setIsCopiedId] = useState(false);
   const [revokingSessionId, setRevokingSessionId] = useState<string | null>(null);
+  const [editingPost, setEditingPost] = useState<PostDto | null>(null);
+  const [editingPostContent, setEditingPostContent] = useState('');
+  const [deletingPost, setDeletingPost] = useState<PostDto | null>(null);
   const [friendshipOverride, setFriendshipOverride] = useState<{
     status: FriendshipStatus;
     requestId?: string | null;
@@ -233,6 +238,24 @@ export const ProfilePage: React.FC = () => {
   });
 
   // Revoke session mutation (own profile only)
+  const updatePostMutation = useMutation({
+    mutationFn: ({ id, content }: { id: string; content: string }) => postService.update(id, { content }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-posts', targetUserId] });
+      queryClient.invalidateQueries({ queryKey: ['feed', 'social'] });
+      setEditingPost(null);
+    },
+  });
+
+  const deletePostMutation = useMutation({
+    mutationFn: (id: string) => postService.delete(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['user-posts', targetUserId] });
+      queryClient.invalidateQueries({ queryKey: ['feed', 'social'] });
+      setDeletingPost(null);
+    },
+  });
+
   const revokeSessionMutation = useMutation({
     mutationFn: (sessionId: string) => authService.revokeSession(sessionId),
     onMutate: (sessionId) => {
@@ -328,7 +351,7 @@ export const ProfilePage: React.FC = () => {
   const followersCount = (profileData as any).followerCount ?? (profileData as any).followersCount ?? 0;
   const followingCount = (profileData as any).followingCount ?? 0;
   const friendCount = (profileData as any).friendCount ?? 0;
-  const postsCount = (profileData as any).postCount ?? (profileData as any).postsCount ?? postsData?.totalCount ?? 0;
+  const postsCount = (profileData as any).postCount ?? (profileData as any).postsCount ?? postsData?.totalItems ?? postsData?.totalCount ?? postsData?.items?.length ?? 0;
   const isFollowing = (profileData as any).isFollowing ?? false;
   const friendshipStatus: FriendshipStatus =
     friendshipOverride?.status ?? (profileData as any).friendshipStatus ?? 'None';
@@ -688,9 +711,12 @@ export const ProfilePage: React.FC = () => {
               gap: '1rem',
             }}
           >
-            {posts.map((post: PostDto) => (
+            {posts.map((post: PostDto) => {
+              const firstMedia = post.media?.[0];
+              const mediaUrl = firstMedia?.url || firstMedia?.storageUrl;
+              return (
               <Card key={post.id} style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {post.media && post.media.length > 0 ? (
+                {firstMedia ? (
                   <div
                     style={{
                       width: '100%',
@@ -700,15 +726,16 @@ export const ProfilePage: React.FC = () => {
                       backgroundColor: '#000000',
                     }}
                   >
-                    {post.media[0].mediaType === 'Video' ? (
+                    {firstMedia.mediaType === 'Video' ? (
                       <SafeVideo
-                        src={post.media[0].url}
+                        videoUrl={mediaUrl}
+                        posterUrl={firstMedia.thumbnailUrl}
                         controls
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
                     ) : (
                       <SafeImage
-                        src={post.media[0].url}
+                        src={mediaUrl}
                         alt="Post media"
                         style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                       />
@@ -744,6 +771,8 @@ export const ProfilePage: React.FC = () => {
                     borderTop: '1px solid var(--color-border)',
                     fontSize: '0.75rem',
                     color: 'var(--color-text-muted)',
+                    gap: '0.5rem',
+                    flexWrap: 'wrap',
                   }}
                 >
                   <div style={{ display: 'flex', gap: '0.75rem' }}>
@@ -754,10 +783,36 @@ export const ProfilePage: React.FC = () => {
                       <MessageCircle size={14} /> {post.commentCount}
                     </span>
                   </div>
-                  <span>{formatDate(post.createdAt)}</span>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <span>{formatDate(post.createdAt)}</span>
+                    {isOwnProfile && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditingPost(post);
+                            setEditingPostContent(post.content);
+                          }}
+                          title="Sửa bài viết"
+                          style={{ color: 'var(--color-primary)', padding: '0.2rem', display: 'inline-flex' }}
+                        >
+                          <Edit3 size={14} />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeletingPost(post)}
+                          title="Xóa bài viết"
+                          style={{ color: 'var(--color-danger)', padding: '0.2rem', display: 'inline-flex' }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </>
+                    )}
+                  </div>
                 </div>
               </Card>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -1072,7 +1127,7 @@ export const ProfilePage: React.FC = () => {
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
             <Button variant="ghost" type="button" onClick={() => setIsChangePasswordOpen(false)}>
-              Đóng
+              Hủy
             </Button>
             <Button
               variant="primary"
@@ -1084,6 +1139,64 @@ export const ProfilePage: React.FC = () => {
             </Button>
           </div>
         </form>
+      </Modal>
+
+      {/* Edit Post Modal */}
+      <Modal
+        isOpen={!!editingPost}
+        onClose={() => setEditingPost(null)}
+        title="Chỉnh sửa bài viết"
+        maxWidth="520px"
+      >
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!editingPost || !editingPostContent.trim()) return;
+            updatePostMutation.mutate({ id: editingPost.id, content: editingPostContent.trim() });
+          }}
+          style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}
+        >
+          <Textarea
+            value={editingPostContent}
+            onChange={(e) => setEditingPostContent(e.target.value)}
+            rows={4}
+            placeholder="Nội dung bài viết..."
+            required
+          />
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+            <Button type="button" variant="ghost" onClick={() => setEditingPost(null)}>
+              Hủy
+            </Button>
+            <Button type="submit" variant="primary" isLoading={updatePostMutation.isPending}>
+              Lưu thay đổi
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      {/* Delete Post Confirmation Modal */}
+      <Modal
+        isOpen={!!deletingPost}
+        onClose={() => setDeletingPost(null)}
+        title="Xóa bài viết"
+        maxWidth="420px"
+      >
+        <p style={{ fontSize: '0.9375rem', color: 'var(--color-text)', marginBottom: '1.25rem' }}>
+          Bạn có chắc chắn muốn xóa bài viết này? Hành động này không thể hoàn tác.
+        </p>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+          <Button type="button" variant="ghost" onClick={() => setDeletingPost(null)}>
+            Hủy
+          </Button>
+          <Button
+            type="button"
+            variant="danger"
+            isLoading={deletePostMutation.isPending}
+            onClick={() => deletingPost && deletePostMutation.mutate(deletingPost.id)}
+          >
+            Xóa bài viết
+          </Button>
+        </div>
       </Modal>
     </div>
   );

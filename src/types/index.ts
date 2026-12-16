@@ -13,7 +13,8 @@ export interface PagedResult<T> {
   items: T[];
   page: number;
   pageSize: number;
-  totalCount: number;
+  totalItems?: number;
+  totalCount?: number;
   totalPages: number;
   hasNextPage: boolean;
   hasPreviousPage: boolean;
@@ -157,7 +158,8 @@ export interface UpdateUserRequest {
 
 export interface PostMediaDto {
   id: string;
-  url: string;
+  url?: string;
+  storageUrl?: string;
   mediaType: 'Image' | 'Video' | string;
   displayOrder: number;
   thumbnailUrl?: string | null;
@@ -279,6 +281,7 @@ export interface ShopDto {
   name: string;
   description?: string | null;
   logoUrl?: string | null;
+  avatarUrl?: string | null;
   isActive: boolean;
   productCount: number;
   createdAt: string;
@@ -286,13 +289,15 @@ export interface ShopDto {
 
 export interface ProductImageDto {
   id: string;
-  url: string;
+  url?: string;
+  imageUrl?: string;
   displayOrder: number;
 }
 
 export interface ProductDto {
   id: string;
   shopId: string;
+  shopOwnerId?: string;
   shopName: string;
   name: string;
   description?: string | null;

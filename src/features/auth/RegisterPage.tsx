@@ -67,6 +67,10 @@ export const RegisterPage: React.FC = () => {
       setOtpError('Tên đăng nhập phải có ít nhất 3 ký tự.');
       return;
     }
+    if (!/^[a-zA-Z0-9._-]{3,50}$/.test(username.trim())) {
+      setOtpError('Tên đăng nhập chỉ được chứa chữ cái không dấu, chữ số, dấu chấm (.), gạch dưới (_) hoặc gạch ngang (-), không có khoảng trắng.');
+      return;
+    }
     if (!/^\d{6}$/.test(otpCode.trim())) {
       setOtpError('Vui lòng nhập đủ 6 chữ số mã OTP xác thực Gmail.');
       return;
@@ -123,7 +127,7 @@ export const RegisterPage: React.FC = () => {
           </div>
           <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Tạo tài khoản mới</h2>
           <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
-            Xác thực Gmail bằng OTP để tham gia cộng đồng MySocialApp
+            Xác thực Gmail bằng OTP để tham gia cộng đồng Zola.vn
           </p>
         </div>
 
@@ -180,7 +184,8 @@ export const RegisterPage: React.FC = () => {
             label="Tên đăng nhập"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            placeholder="Từ 3-50 ký tự"
+            placeholder="Ví dụ: nguyen.van_a"
+            helperText="Chỉ dùng chữ cái không dấu, số, dấu chấm (.), gạch dưới (_), không khoảng trắng"
             required
           />
 

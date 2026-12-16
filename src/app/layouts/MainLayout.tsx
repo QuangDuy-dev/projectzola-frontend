@@ -29,6 +29,7 @@ import { formatCurrencyVnd } from '../../utils/formatters';
 import type { SearchSuggestionsResponse } from '../../types';
 import { Badge } from '../../components/ui/Badge';
 import { SafeImage } from '../../components/common/SafeImage';
+import { UserAvatar } from '../../components/common/UserAvatar';
 
 export const MainLayout: React.FC = () => {
   const { user, isAuthenticated, logout } = useAuth();
@@ -125,8 +126,8 @@ export const MainLayout: React.FC = () => {
 
   const navItems = [
     { to: '/feed', label: 'Bảng tin', icon: <Home size={19} /> },
-    { to: '/shorts', label: 'Video ngắn (Shorts)', icon: <Flame size={19} />, badge: 'HOT' },
-    { to: '/shop', label: 'Cửa hàng (Shopping)', icon: <ShoppingBag size={19} /> },
+    { to: '/shorts', label: 'Video ngắn', icon: <Flame size={19} />, badge: 'HOT' },
+    { to: '/shop', label: 'Cửa hàng', icon: <ShoppingBag size={19} /> },
     {
       to: '/cart',
       label: 'Giỏ hàng',
@@ -136,7 +137,7 @@ export const MainLayout: React.FC = () => {
     { to: '/orders', label: 'Đơn hàng của tôi', icon: <Package size={19} /> },
     {
       to: '/chat',
-      label: 'Trò chuyện (Realtime)',
+      label: 'Trò chuyện',
       icon: <MessageSquare size={19} />,
     },
     {
@@ -145,7 +146,7 @@ export const MainLayout: React.FC = () => {
       icon: <Bell size={19} />,
       badge: unreadCount > 0 ? unreadCount : null,
     },
-    { to: '/assistant', label: 'Trợ lý AI (Ollama)', icon: <Bot size={19} /> },
+    { to: '/assistant', label: 'Trợ lý AI', icon: <Bot size={19} /> },
     { to: '/profile', label: 'Tài khoản', icon: <UserIcon size={19} /> },
   ];
 
@@ -166,7 +167,7 @@ export const MainLayout: React.FC = () => {
   const role = user?.role;
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-background)' }}>
+    <div style={{ minHeight: '100vh', maxWidth: '100vw', overflowX: 'hidden', display: 'flex', flexDirection: 'column', backgroundColor: 'var(--color-background)' }}>
       {/* Header */}
       <header
         className="glass-header"
@@ -644,9 +645,12 @@ export const MainLayout: React.FC = () => {
                   borderRadius: 'var(--radius-sm)',
                 }}
               >
-                <div style={{ width: '34px', height: '34px', borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--color-primary-light)' }}>
-                  <SafeImage src={user?.avatarUrl} alt={user?.displayName || 'User'} />
-                </div>
+                <UserAvatar
+                  avatarUrl={user?.avatarUrl}
+                  displayName={user?.displayName || user?.username || 'User'}
+                  size={34}
+                  clickable={false}
+                />
                 {!isMobile && (
                   <div style={{ display: 'flex', flexDirection: 'column' }}>
                     <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--color-text)', maxWidth: '120px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
@@ -700,7 +704,7 @@ export const MainLayout: React.FC = () => {
       </header>
 
       {/* Main Area */}
-      <div style={{ display: 'flex', flex: 1, position: 'relative' }}>
+      <div style={{ display: 'flex', flex: 1, position: 'relative', minWidth: 0, maxWidth: '100%' }}>
         
         {/* Desktop Sidebar Navigation */}
         {!isMobile && (
@@ -1010,11 +1014,14 @@ export const MainLayout: React.FC = () => {
         <main
           style={{
             flex: 1,
+            minWidth: 0,
             padding: isMobile ? '1rem 0.85rem calc(var(--bottom-nav-height) + 1.25rem)' : '1.5rem',
             maxWidth: '1200px',
             width: '100%',
             margin: '0 auto',
             minHeight: 'calc(100vh - var(--header-height))',
+            overflowX: 'hidden',
+            boxSizing: 'border-box',
           }}
         >
           <Outlet />

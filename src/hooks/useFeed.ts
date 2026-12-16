@@ -21,16 +21,47 @@ export function useSocialFeed(limit = 20) {
       }
       return post;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['feed', 'social'] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['feed', 'social'], refetchType: 'active' }),
+        queryClient.invalidateQueries({ queryKey: ['feed', 'videos'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-posts'] }),
+      ]);
+    },
+  });
+
+  const updatePostMutation = useMutation({
+    mutationFn: ({ postId, content }: { postId: string; content: string }) =>
+      postService.update(postId, { content }),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['feed', 'social'], refetchType: 'active' }),
+        queryClient.invalidateQueries({ queryKey: ['feed', 'videos'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-posts'] }),
+      ]);
+    },
+  });
+
+  const deletePostMutation = useMutation({
+    mutationFn: (postId: string) => postService.delete(postId),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['feed', 'social'], refetchType: 'active' }),
+        queryClient.invalidateQueries({ queryKey: ['feed', 'videos'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-posts'] }),
+      ]);
     },
   });
 
   const toggleReactionMutation = useMutation({
     mutationFn: ({ postId, type }: { postId: string; type: 'Like' | 'Dislike' }) =>
       postService.toggleReaction(postId, { type }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['feed', 'social'] });
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['feed', 'social'], refetchType: 'active' }),
+        queryClient.invalidateQueries({ queryKey: ['feed', 'videos'] }),
+        queryClient.invalidateQueries({ queryKey: ['user-posts'] }),
+      ]);
     },
   });
 
@@ -55,6 +86,10 @@ export function useSocialFeed(limit = 20) {
     refetch: feedQuery.refetch,
     createPost: createPostMutation.mutateAsync,
     isCreatingPost: createPostMutation.isPending,
+    updatePost: updatePostMutation.mutateAsync,
+    isUpdatingPost: updatePostMutation.isPending,
+    deletePost: deletePostMutation.mutateAsync,
+    isDeletingPost: deletePostMutation.isPending,
     toggleReaction: toggleReactionMutation.mutateAsync,
     createComment: createCommentMutation.mutateAsync,
   };

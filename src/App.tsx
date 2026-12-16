@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AppRouter } from './app/router/AppRouter';
@@ -20,11 +20,15 @@ const queryClient = new QueryClient({
 
 export const App: React.FC = () => {
   const token = useAuthStore((s) => s.token);
+  const prevTokenRef = useRef<string | null>(token);
 
   // Sync / verify user session on initial boot if token exists
   useEffect(() => {
     let cancelled = false;
-    queryClient.clear();
+    if (prevTokenRef.current !== token) {
+      queryClient.clear();
+      prevTokenRef.current = token;
+    }
     if (token) {
       chatHubClient.start();
       authService

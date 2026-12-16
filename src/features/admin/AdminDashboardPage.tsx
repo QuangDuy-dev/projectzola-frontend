@@ -59,24 +59,32 @@ const ORDER_STATUS_PILLS: { value: 'all' | OrderStatus; label: string }[] = [
 ];
 
 const selectStyle: React.CSSProperties = {
-  padding: '0.5rem 0.75rem',
-  borderRadius: 'var(--radius-md)',
-  border: '1px solid var(--color-border-strong)',
-  backgroundColor: 'var(--color-surface)',
-  color: 'var(--color-text)',
+  padding: '0.55rem 0.875rem',
+  borderRadius: '12px',
+  border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+  backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+  color: 'var(--text-primary, var(--color-text, #111827))',
   fontSize: '0.875rem',
   outline: 'none',
 };
 
 const searchInputStyle: React.CSSProperties = {
   width: '100%',
-  padding: '0.5rem 0.75rem 0.5rem 2.25rem',
-  borderRadius: 'var(--radius-md)',
-  border: '1px solid var(--color-border-strong)',
-  backgroundColor: 'var(--color-surface)',
-  color: 'var(--color-text)',
+  padding: '0.55rem 0.875rem 0.55rem 2.35rem',
+  borderRadius: '12px',
+  border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+  backgroundColor: 'var(--bg-surface-alt, var(--color-surface-hover, #F2F3F0))',
+  color: 'var(--text-primary, var(--color-text, #111827))',
   fontSize: '0.875rem',
   outline: 'none',
+};
+
+const softCardStyle: React.CSSProperties = {
+  backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+  border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+  borderRadius: '18px',
+  boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.03))',
+  transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1)',
 };
 
 export const AdminDashboardPage: React.FC = () => {
@@ -502,59 +510,176 @@ export const AdminDashboardPage: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '1100px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* Header */}
-      <div>
-        <h2 style={{ fontSize: '1.5rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-          <ShieldCheck size={26} color="var(--color-primary)" />
-          Kênh Quản Trị Hệ Thống (Admin Dashboard)
-        </h2>
-        <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-          Quản lý tài khoản theo vai trò, kiểm duyệt bài viết, cửa hàng, đơn hàng, sản phẩm & doanh thu toàn sàn
-        </p>
+    <div style={{ maxWidth: '1200px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '2rem' }}>
+      {/* Soft UI Header */}
+      <div
+        style={{
+          ...softCardStyle,
+          padding: '1.25rem 1.5rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+          <div
+            style={{
+              width: '44px',
+              height: '44px',
+              borderRadius: '14px',
+              backgroundColor: 'var(--accent-primary, #141B29)',
+              color: 'var(--accent-primary-text, #FFFFFF)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <ShieldCheck size={22} />
+          </div>
+          <div>
+            <h2 style={{ fontSize: '1.375rem', fontWeight: 700, letterSpacing: '-0.02em', margin: 0, color: 'var(--text-primary, #111827)' }}>
+              Kênh Quản Trị Hệ Thống (Admin)
+            </h2>
+            <p style={{ color: 'var(--text-muted, #6B7280)', fontSize: '0.8125rem', margin: '0.15rem 0 0' }}>
+              Quản lý tài khoản, kiểm duyệt bài viết, cửa hàng, đơn hàng, danh mục & doanh thu toàn sàn
+            </p>
+          </div>
+        </div>
+
+        {/* Pill Tabs */}
+        <div
+          style={{
+            display: 'inline-flex',
+            padding: '0.25rem',
+            borderRadius: '999px',
+            backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+            border: '1px solid var(--border-subtle, #DCDFD9)',
+            gap: '0.25rem',
+            flexWrap: 'wrap',
+          }}
+        >
+          {[
+            { id: 'users' as const, label: 'Người dùng', icon: <Users size={15} /> },
+            { id: 'posts' as const, label: 'Bài viết', icon: <FileText size={15} /> },
+            { id: 'shops' as const, label: 'Cửa hàng', icon: <Store size={15} /> },
+            { id: 'orders' as const, label: 'Đơn hàng', icon: <Package size={15} /> },
+            { id: 'catalog' as const, label: 'Sản phẩm & Danh mục', icon: <Layers size={15} /> },
+            { id: 'revenue' as const, label: 'Doanh thu', icon: <DollarSign size={15} /> },
+          ].map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setActiveTab(tab.id)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  padding: '0.45rem 0.9rem',
+                  borderRadius: '999px',
+                  fontSize: '0.8125rem',
+                  fontWeight: 600,
+                  border: 'none',
+                  cursor: 'pointer',
+                  backgroundColor: active ? 'var(--accent-primary, #141B29)' : 'transparent',
+                  color: active ? 'var(--accent-primary-text, #FFFFFF)' : 'var(--text-muted, #6B7280)',
+                  transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+              >
+                {tab.icon}
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Tabs */}
-      <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <Button variant={activeTab === 'users' ? 'primary' : 'outline'} size="sm" onClick={() => setActiveTab('users')}>
-          <Users size={16} /> Người dùng
-        </Button>
-        <Button variant={activeTab === 'posts' ? 'primary' : 'outline'} size="sm" onClick={() => setActiveTab('posts')}>
-          <FileText size={16} /> Bài viết
-        </Button>
-        <Button variant={activeTab === 'shops' ? 'primary' : 'outline'} size="sm" onClick={() => setActiveTab('shops')}>
-          <Store size={16} /> Cửa hàng
-        </Button>
-        <Button variant={activeTab === 'orders' ? 'primary' : 'outline'} size="sm" onClick={() => setActiveTab('orders')}>
-          <Package size={16} /> Đơn hàng
-        </Button>
-        <Button variant={activeTab === 'catalog' ? 'primary' : 'outline'} size="sm" onClick={() => setActiveTab('catalog')}>
-          <Layers size={16} /> Sản phẩm & Danh mục
-        </Button>
-        <Button variant={activeTab === 'revenue' ? 'primary' : 'outline'} size="sm" onClick={() => setActiveTab('revenue')}>
-          <DollarSign size={16} /> Doanh thu toàn sàn
-        </Button>
+      {/* 4-Column KPI Row */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
+        <div style={{ ...softCardStyle, padding: '1.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Tài khoản hệ thống</span>
+            <span style={{ width: '32px', height: '32px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-alt, #F2F3F0)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Users size={16} />
+            </span>
+          </div>
+          <div style={{ fontSize: '1.625rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            {usersData ? usersData.items.length : '—'}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: '#16A34A', fontWeight: 600, marginTop: '0.35rem' }}>
+            {usersData ? `${usersData.items.filter((u) => u.isActive !== false).length} đang hoạt động` : 'Chọn tab để tải'}
+          </div>
+        </div>
+
+        <div style={{ ...softCardStyle, padding: '1.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Cửa hàng</span>
+            <span style={{ width: '32px', height: '32px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-alt, #F2F3F0)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Store size={16} />
+            </span>
+          </div>
+          <div style={{ fontSize: '1.625rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            {shopsData ? shopsData.items.length : '—'}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #6B7280)', marginTop: '0.35rem' }}>
+            {shopsData ? `${shopsData.items.filter((s) => s.isActive).length} đang mở bán` : 'Chọn tab Cửa hàng để xem'}
+          </div>
+        </div>
+
+        <div style={{ ...softCardStyle, padding: '1.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Đơn hàng toàn sàn</span>
+            <span style={{ width: '32px', height: '32px', borderRadius: '10px', backgroundColor: 'var(--bg-surface-alt, #F2F3F0)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Package size={16} />
+            </span>
+          </div>
+          <div style={{ fontSize: '1.625rem', fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+            {ordersData ? ordersData.items.length : '—'}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #6B7280)', marginTop: '0.35rem' }}>
+            {ordersData ? `${ordersData.items.filter((o) => o.status === 'Delivered').length} giao thành công` : 'Chọn tab Đơn hàng để xem'}
+          </div>
+        </div>
+
+        <div style={{ ...softCardStyle, padding: '1.25rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
+            <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)', fontWeight: 500 }}>Doanh thu toàn sàn</span>
+            <span style={{ width: '32px', height: '32px', borderRadius: '10px', backgroundColor: 'rgba(22, 163, 74, 0.12)', color: '#16A34A', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <DollarSign size={16} />
+            </span>
+          </div>
+          <div style={{ fontSize: '1.625rem', fontWeight: 700, color: '#16A34A', fontVariantNumeric: 'tabular-nums' }}>
+            {revenueData ? formatCurrencyVnd(revenueData.totalRevenue) : '—'}
+          </div>
+          <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #6B7280)', marginTop: '0.35rem' }}>
+            {revenueData ? `${revenueData.totalOrders} đơn hoàn tất` : 'Chọn tab Doanh thu để tính'}
+          </div>
+        </div>
       </div>
 
       {/* Feedback Banner */}
       {feedback && (
         <div
           style={{
-            padding: '0.75rem 1rem',
-            borderRadius: 'var(--radius-md)',
+            padding: '0.875rem 1.25rem',
+            borderRadius: '14px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             gap: '0.75rem',
-            backgroundColor: feedback.type === 'success' ? 'var(--color-success-bg)' : 'var(--color-danger-bg)',
-            color: feedback.type === 'success' ? 'var(--color-success)' : 'var(--color-danger)',
-            border: `1px solid ${feedback.type === 'success' ? 'var(--color-success)' : 'var(--color-danger)'}`,
+            backgroundColor: feedback.type === 'success' ? 'rgba(22, 163, 74, 0.1)' : 'rgba(220, 38, 38, 0.1)',
+            color: feedback.type === 'success' ? '#16A34A' : '#DC2626',
+            border: `1px solid ${feedback.type === 'success' ? 'rgba(22, 163, 74, 0.25)' : 'rgba(220, 38, 38, 0.25)'}`,
             fontSize: '0.875rem',
-            fontWeight: 500,
+            fontWeight: 600,
           }}
         >
           <span>{feedback.message}</span>
-          <button onClick={() => setFeedback(null)} style={{ color: 'inherit', display: 'flex' }}>
+          <button onClick={() => setFeedback(null)} style={{ color: 'inherit', display: 'flex', background: 'none', border: 'none', cursor: 'pointer' }}>
             <X size={16} />
           </button>
         </div>
@@ -562,11 +687,11 @@ export const AdminDashboardPage: React.FC = () => {
 
       {/* TAB 1: USERS */}
       {activeTab === 'users' && (
-        <Card style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ ...softCardStyle, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
-            <h3 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Quản lý tài khoản ({filteredUsers.length})</h3>
-            <Button variant="primary" size="sm" onClick={() => setIsCreateUserOpen(true)}>
-              <UserPlus size={16} /> + Thêm tài khoản
+            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>Quản lý tài khoản ({filteredUsers.length})</h3>
+            <Button variant="primary" size="sm" onClick={() => setIsCreateUserOpen(true)} style={{ borderRadius: '999px' }}>
+              <UserPlus size={16} /> Thêm tài khoản
             </Button>
           </div>
 
@@ -714,12 +839,12 @@ export const AdminDashboardPage: React.FC = () => {
               })}
             </div>
           )}
-        </Card>
+        </div>
       )}
 
       {/* TAB 2: POSTS */}
       {activeTab === 'posts' && (
-        <Card style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ ...softCardStyle, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <h3 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Kiểm duyệt bài viết ({filteredPosts.length})</h3>
             <div style={{ position: 'relative', width: '300px', maxWidth: '100%' }}>
@@ -789,12 +914,12 @@ export const AdminDashboardPage: React.FC = () => {
               ))}
             </div>
           )}
-        </Card>
+        </div>
       )}
 
       {/* TAB 3: SHOPS */}
       {activeTab === 'shops' && (
-        <Card style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ ...softCardStyle, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <h3 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Quản lý cửa hàng ({filteredShops.length})</h3>
             <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap', alignItems: 'center' }}>
@@ -877,12 +1002,12 @@ export const AdminDashboardPage: React.FC = () => {
               ))}
             </div>
           )}
-        </Card>
+        </div>
       )}
 
       {/* TAB 4: ORDERS */}
       {activeTab === 'orders' && (
-        <Card style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ ...softCardStyle, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <h3 style={{ fontSize: '1.125rem', fontWeight: 600 }}>Tất cả đơn hàng toàn sàn ({filteredOrders.length})</h3>
 
           <div style={{ position: 'relative' }}>
@@ -970,12 +1095,12 @@ export const AdminDashboardPage: React.FC = () => {
               ))}
             </div>
           )}
-        </Card>
+        </div>
       )}
 
       {/* TAB 5: PRODUCTS & CATEGORIES */}
       {activeTab === 'catalog' && (
-        <Card style={{ padding: '1rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ ...softCardStyle, padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.75rem' }}>
             <div style={{ display: 'flex', gap: '0.5rem' }}>
               <Button
@@ -1149,13 +1274,13 @@ export const AdminDashboardPage: React.FC = () => {
               )}
             </>
           )}
-        </Card>
+        </div>
       )}
 
       {/* TAB 6: PLATFORM REVENUE */}
       {activeTab === 'revenue' && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-          <Card style={{ padding: '1rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
+          <div style={{ ...softCardStyle, padding: '1rem 1.25rem', display: 'flex', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>Khoảng thời gian:</span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
               <input
@@ -1172,34 +1297,34 @@ export const AdminDashboardPage: React.FC = () => {
                 style={{ padding: '0.375rem 0.5rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}
               />
             </div>
-            <Button variant="outline" size="sm" onClick={() => refetchRevenue()}>
+            <Button variant="outline" size="sm" onClick={() => refetchRevenue()} style={{ borderRadius: '999px' }}>
               Cập nhật
             </Button>
-          </Card>
+          </div>
 
           {isRevenueLoading && <LoadingState message="Đang tải doanh thu..." />}
           {!isRevenueLoading && revenueData && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
-              <Card style={{ padding: '1.25rem', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>Tổng GMV (Đơn Delivered):</span>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--color-success)', marginTop: '0.25rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '1rem' }}>
+              <div style={{ ...softCardStyle, padding: '1.5rem', textAlign: 'center' }}>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)' }}>Tổng GMV (Đã giao)</span>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#16A34A', marginTop: '0.35rem', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCurrencyVnd(revenueData.totalRevenue)}
                 </div>
-              </Card>
+              </div>
 
-              <Card style={{ padding: '1.25rem', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>Tổng đơn giao thành công:</span>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--color-primary)', marginTop: '0.25rem' }}>
+              <div style={{ ...softCardStyle, padding: '1.5rem', textAlign: 'center' }}>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)' }}>Tổng đơn giao thành công</span>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--text-primary, #111827)', marginTop: '0.35rem', fontVariantNumeric: 'tabular-nums' }}>
                   {revenueData.totalOrders} đơn
                 </div>
-              </Card>
+              </div>
 
-              <Card style={{ padding: '1.25rem', textAlign: 'center' }}>
-                <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>Tổng phí giao hàng luân chuyển:</span>
-                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: 'var(--color-accent)', marginTop: '0.25rem' }}>
+              <div style={{ ...softCardStyle, padding: '1.5rem', textAlign: 'center' }}>
+                <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)' }}>Tổng phí giao hàng luân chuyển</span>
+                <div style={{ fontSize: '1.75rem', fontWeight: 800, color: '#0284C7', marginTop: '0.35rem', fontVariantNumeric: 'tabular-nums' }}>
                   {formatCurrencyVnd(revenueData.totalShippingFees)}
                 </div>
-              </Card>
+              </div>
             </div>
           )}
         </div>

@@ -1,10 +1,31 @@
 <!doctype html>
-<html lang="en">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('zola-theme');
+          var sysDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var resolved = saved === 'dark' || saved === 'light' ? saved : (sysDark ? 'dark' : 'light');
+          document.documentElement.setAttribute('data-theme', resolved);
+          var meta = document.querySelector('meta[name="color-scheme"]');
+          if (meta) {
+            meta.content = saved === 'dark' || saved === 'light' ? saved : 'light dark';
+          }
+        } catch (e) {}
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Zola.vn — Mạng xã hội & Mua sắm</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <title>Zola.vn — Mạng xã hội &amp; Mua sắm</title>
   </head>
   <body>
     <div id="root"></div>

@@ -119,7 +119,7 @@ export async function streamChatbotPost(
       body: JSON.stringify({ message }),
       signal,
     });
-  } catch (err: any) {
+  } catch {
     if (signal?.aborted) return;
     const errorMsg = 'Không thể kết nối đến máy chủ API. Vui lòng kiểm tra lại kết nối mạng.';
     callbacks.onError?.(errorMsg);

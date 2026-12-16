@@ -90,17 +90,66 @@ export const NotificationsPage: React.FC = () => {
   };
 
   return (
-    <div style={{ maxWidth: '720px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Thông báo hệ thống</h2>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-            Thông báo đơn hàng, tương tác mạng xã hội được cập nhật tức thì (SignalR)
-          </p>
+    <div style={{ maxWidth: '780px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.25rem', paddingBottom: '2rem' }}>
+      <div
+        style={{
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+          border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+          borderRadius: '18px',
+          boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05))',
+          padding: '1.25rem 1.5rem',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '1rem',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.875rem' }}>
+          <div
+            style={{
+              width: '42px',
+              height: '42px',
+              borderRadius: '14px',
+              backgroundColor: 'var(--accent-primary, #141B29)',
+              color: 'var(--accent-primary-text, #FFFFFF)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Bell size={20} />
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <h2 style={{ fontSize: '1.375rem', fontWeight: 700, margin: 0, color: 'var(--text-primary, #111827)' }}>
+                Thông báo hệ thống
+              </h2>
+              {unreadCount > 0 && (
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    padding: '0.15rem 0.55rem',
+                    borderRadius: '999px',
+                    backgroundColor: 'var(--accent-primary, #141B29)',
+                    color: 'var(--accent-primary-text, #FFFFFF)',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {unreadCount} mới
+                </span>
+              )}
+            </div>
+            <p style={{ color: 'var(--text-muted, #6B7280)', fontSize: '0.8125rem', margin: '0.15rem 0 0' }}>
+              Cập nhật đơn hàng và tương tác mạng xã hội theo thời gian thực
+            </p>
+          </div>
         </div>
 
         {unreadCount > 0 && (
-          <Button variant="outline" size="sm" onClick={() => markAllAsRead()}>
+          <Button variant="outline" size="sm" onClick={() => markAllAsRead()} style={{ borderRadius: '999px' }}>
             <CheckCheck size={16} /> Đánh dấu đã đọc tất cả
           </Button>
         )}
@@ -134,26 +183,31 @@ export const NotificationsPage: React.FC = () => {
                 }
               }}
               style={{
-                padding: '1rem',
+                padding: '1.125rem 1.25rem',
                 display: 'flex',
                 gap: '1rem',
                 alignItems: 'flex-start',
                 cursor: !notif.isRead || (isFriendAccepted && notif.relatedEntityId) ? 'pointer' : 'default',
-                backgroundColor: notif.isRead ? 'var(--color-surface)' : 'var(--color-primary-light)',
-                borderColor: notif.isRead ? 'var(--color-border)' : 'var(--color-primary)',
+                borderRadius: '18px',
+                backgroundColor: notif.isRead
+                  ? 'var(--bg-card, var(--color-surface, #FFFFFF))'
+                  : 'var(--bg-surface-alt, #F2F3F0)',
+                border: '1px solid var(--border-subtle, #DCDFD9)',
+                boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05))',
+                transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             >
               <div
                 style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--color-surface)',
+                  width: '40px',
+                  height: '40px',
+                  borderRadius: '14px',
+                  backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+                  border: '1px solid var(--border-subtle, #DCDFD9)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-                  boxShadow: 'var(--shadow-sm)',
                 }}
               >
                 {getNotificationIcon(notif.type)}

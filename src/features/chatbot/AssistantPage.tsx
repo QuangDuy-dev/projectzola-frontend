@@ -145,48 +145,49 @@ export const AssistantPage: React.FC = () => {
 
   return (
     <div style={{ width: '100%', maxWidth: '840px', minWidth: 0, margin: '0 auto', display: 'flex', flexDirection: 'column', height: 'calc(100vh - var(--header-height) - 3rem)' }}>
-      {/* Header */}
+      {/* Soft UI Header */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          backgroundColor: 'var(--color-surface)',
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
           padding: '1rem 1.25rem',
-          borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--color-border)',
+          borderRadius: '18px',
+          border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+          boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0,0,0,0.05))',
           marginBottom: '1rem',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <div
             style={{
-              width: '38px',
-              height: '38px',
-              borderRadius: '50%',
-              backgroundColor: 'var(--color-primary-light)',
-              color: 'var(--color-primary)',
+              width: '40px',
+              height: '40px',
+              borderRadius: '14px',
+              backgroundColor: 'var(--accent-primary, #141B29)',
+              color: 'var(--accent-primary-text, #FFFFFF)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Bot size={22} />
+            <Bot size={20} />
           </div>
           <div>
-            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <h3 style={{ fontSize: '1.125rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', margin: 0 }}>
               Trợ lý AI Zola.vn
-              <span style={{ fontSize: '0.6875rem', padding: '0.125rem 0.375rem', borderRadius: '4px', backgroundColor: '#e0f2fe', color: '#0369a1', fontWeight: 600 }}>
-                AI Trợ lý
+              <span style={{ fontSize: '0.6875rem', padding: '0.15rem 0.5rem', borderRadius: '999px', backgroundColor: 'var(--bg-surface-alt, #F2F3F0)', border: '1px solid var(--border-subtle, #DCDFD9)', color: 'var(--text-primary, #111827)', fontWeight: 600 }}>
+                AI Assistant
               </span>
             </h3>
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #6B7280)' }}>
               Phản hồi thời gian thực • Hỗ trợ mua sắm & mạng xã hội Zola.vn
             </span>
           </div>
         </div>
 
-        <Button variant="outline" size="sm" onClick={handleClearSession} title="Làm mới hội thoại">
+        <Button variant="outline" size="sm" onClick={handleClearSession} title="Làm mới hội thoại" style={{ borderRadius: '999px' }}>
           <RefreshCw size={14} /> Làm mới phiên
         </Button>
       </div>
@@ -200,7 +201,10 @@ export const AssistantPage: React.FC = () => {
           display: 'flex',
           flexDirection: 'column',
           gap: '1.25rem',
-          backgroundColor: 'var(--color-background)',
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+          borderRadius: '18px',
+          border: '1px solid var(--border-subtle, #DCDFD9)',
+          boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0,0,0,0.05))',
         }}
       >
         {messages.map((msg) => {
@@ -221,16 +225,16 @@ export const AssistantPage: React.FC = () => {
                   width: '32px',
                   height: '32px',
                   borderRadius: '50%',
-                  backgroundColor: isAssistant ? 'var(--color-primary-light)' : 'var(--color-primary)',
-                  color: isAssistant ? 'var(--color-primary)' : '#ffffff',
+                  backgroundColor: isAssistant ? 'var(--bg-surface-alt, #F2F3F0)' : 'var(--accent-primary, #141B29)',
+                  color: isAssistant ? 'var(--text-primary, #111827)' : 'var(--accent-primary-text, #FFFFFF)',
+                  border: isAssistant ? '1px solid var(--border-subtle, #DCDFD9)' : 'none',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   flexShrink: 0,
-                  boxShadow: 'var(--shadow-sm)',
                 }}
               >
-                {isAssistant ? <Bot size={18} /> : <User size={18} />}
+                {isAssistant ? <Bot size={16} /> : <User size={16} />}
               </div>
 
               <div style={{ maxWidth: '80%', display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
@@ -238,19 +242,19 @@ export const AssistantPage: React.FC = () => {
                   style={{
                     padding: '0.875rem 1.125rem',
                     borderRadius: isAssistant
-                      ? 'var(--radius-xl) var(--radius-xl) var(--radius-xl) 4px'
-                      : 'var(--radius-xl) var(--radius-xl) 4px var(--radius-xl)',
-                    backgroundColor: isAssistant ? 'var(--color-surface)' : 'var(--color-primary)',
-                    color: isAssistant ? 'var(--color-text)' : '#ffffff',
-                    boxShadow: 'var(--shadow-sm)',
-                    border: isAssistant ? '1px solid var(--color-border)' : 'none',
+                      ? '18px 18px 18px 6px'
+                      : '18px 18px 6px 18px',
+                    backgroundColor: isAssistant ? 'var(--bg-surface-alt, #F2F3F0)' : 'var(--accent-primary, #141B29)',
+                    color: isAssistant ? 'var(--text-primary, #111827)' : 'var(--accent-primary-text, #FFFFFF)',
+                    border: isAssistant ? '1px solid var(--border-subtle, #DCDFD9)' : 'none',
                     fontSize: '0.9375rem',
+                    lineHeight: 1.55,
                     whiteSpace: 'pre-line',
                     wordBreak: 'break-word',
                   }}
                 >
                   {msg.statusText && (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary)', fontSize: '0.875rem' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted, #6B7280)', fontSize: '0.875rem' }}>
                       <Sparkles size={16} className="animate-spin" />
                       <span>{msg.statusText}</span>
                     </div>
@@ -260,14 +264,14 @@ export const AssistantPage: React.FC = () => {
 
                 {/* Metrics footer when done */}
                 {msg.metrics && (
-                  <div style={{ fontSize: '0.6875rem', color: 'var(--color-text-muted)', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', padding: '0 0.5rem' }}>
+                  <div style={{ fontSize: '0.6875rem', color: 'var(--text-muted, #6B7280)', display: 'flex', flexWrap: 'wrap', gap: '0.75rem', padding: '0 0.5rem' }}>
                     {msg.metrics.category && (
                       <span>
                         Phân loại: <strong>{CATEGORY_LABELS[msg.metrics.category] || msg.metrics.category}</strong>
                       </span>
                     )}
                     {msg.metrics.timeToFirstTokenMs != null && (
-                      <span style={{ color: 'var(--color-success)', display: 'inline-flex', alignItems: 'center', gap: '0.125rem' }}>
+                      <span style={{ color: '#16A34A', display: 'inline-flex', alignItems: 'center', gap: '0.125rem' }}>
                         <Zap size={10} /> Phản hồi đầu: {msg.metrics.timeToFirstTokenMs}ms
                       </span>
                     )}
@@ -283,20 +287,23 @@ export const AssistantPage: React.FC = () => {
       </Card>
 
       {/* Suggested Quick Prompts */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', padding: '0.5rem 0', width: '100%' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', padding: '0.65rem 0', width: '100%' }}>
         {sampleQuestions.map((q, idx) => (
           <button
             key={idx}
             type="button"
             onClick={() => setInputMessage(q)}
             style={{
-              padding: '0.375rem 0.75rem',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: 'var(--color-surface)',
-              border: '1px solid var(--color-border)',
-              color: 'var(--color-text-muted)',
+              padding: '0.4rem 0.85rem',
+              borderRadius: '999px',
+              backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+              border: '1px solid var(--border-subtle, #DCDFD9)',
+              color: 'var(--text-muted, #6B7280)',
               fontSize: '0.75rem',
+              fontWeight: 500,
+              cursor: 'pointer',
               textAlign: 'left',
+              transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
             {q}
@@ -314,10 +321,11 @@ export const AssistantPage: React.FC = () => {
           width: '100%',
           minWidth: 0,
           boxSizing: 'border-box',
-          backgroundColor: 'var(--color-surface)',
-          padding: '0.75rem',
-          borderRadius: 'var(--radius-xl)',
-          border: '1px solid var(--color-border)',
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+          padding: '0.5rem 0.65rem 0.5rem 1rem',
+          borderRadius: '999px',
+          border: '1px solid var(--border-subtle, #DCDFD9)',
+          boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0,0,0,0.05))',
         }}
       >
         <input
@@ -340,6 +348,8 @@ export const AssistantPage: React.FC = () => {
           type="submit"
           variant="primary"
           disabled={!inputMessage.trim() || isGenerating}
+          aria-label="Gửi câu hỏi"
+          title="Gửi câu hỏi"
           style={{ borderRadius: 'var(--radius-full)', width: '40px', height: '40px', padding: 0, flexShrink: 0 }}
         >
           <Send size={18} />

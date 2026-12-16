@@ -15,8 +15,11 @@ export function useCart() {
   const addItemMutation = useMutation({
     mutationFn: ({ productId, quantity = 1 }: { productId: string; quantity?: number }) =>
       cartService.addItem(productId, quantity),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['cart'] });
+    onSuccess: async (data) => {
+      if (data && Array.isArray((data as any).items)) {
+        queryClient.setQueryData(['cart'], data);
+      }
+      await queryClient.invalidateQueries({ queryKey: ['cart'], refetchType: 'all' });
     },
   });
 

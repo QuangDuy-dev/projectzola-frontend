@@ -319,12 +319,25 @@ export const ShortsFeedPage: React.FC = () => {
       }}
     >
       {/* Top Action Bar */}
-      <div style={{ width: '100%', maxWidth: '420px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: '0.875rem', fontWeight: 700, color: 'var(--color-text)' }}>
+      <div
+        style={{
+          width: '100%',
+          maxWidth: '420px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          padding: '0.5rem 0.75rem',
+          borderRadius: '999px',
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+          border: '1px solid var(--border-subtle, #DCDFD9)',
+          boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0,0,0,0.05))',
+        }}
+      >
+        <span style={{ fontSize: '0.8125rem', fontWeight: 700, color: 'var(--text-primary, #111827)', paddingLeft: '0.5rem', fontVariantNumeric: 'tabular-nums' }}>
           Thước phim ({currentIndex + 1}/{videos.length})
         </span>
-        <Button variant="primary" size="sm" onClick={() => setIsUploadOpen(true)}>
-          <PlusCircle size={16} />
+        <Button variant="primary" size="sm" onClick={() => setIsUploadOpen(true)} style={{ borderRadius: '999px' }}>
+          <PlusCircle size={15} />
           <span>Đăng video ngắn</span>
         </Button>
       </div>
@@ -351,18 +364,19 @@ export const ShortsFeedPage: React.FC = () => {
           <span>{shareToast}</span>
         </div>
       )}
-      {/* Video Container (9:16 vertical player) */}
+      {/* Video Container (9:16 dark matte stage) */}
       <div
         style={{
           width: '100%',
           maxWidth: '420px',
           height: '100%',
           maxHeight: '740px',
-          backgroundColor: '#000000',
-          borderRadius: 'var(--radius-xl)',
+          backgroundColor: '#141517',
+          borderRadius: '24px',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
           overflow: 'hidden',
           position: 'relative',
-          boxShadow: 'var(--shadow-lg)',
+          boxShadow: '0 20px 44px rgba(0, 0, 0, 0.28), 0 4px 12px rgba(0, 0, 0, 0.16)',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -423,12 +437,23 @@ export const ShortsFeedPage: React.FC = () => {
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.625rem' }}>
-            <UserAvatar
-              userId={currentPost.author?.id || currentPost.userId}
-              avatarUrl={currentPost.author?.avatarUrl || currentPost.authorAvatarUrl}
-              displayName={currentPost.author?.displayName || currentPost.authorName}
-              size={36}
-            />
+            <div
+              style={{
+                borderRadius: '50%',
+                backgroundColor: '#FFFFFF',
+                color: '#141B29',
+                border: '2px solid rgba(255,255,255,0.9)',
+                display: 'inline-flex',
+                flexShrink: 0,
+              }}
+            >
+              <UserAvatar
+                userId={currentPost.author?.id || currentPost.userId}
+                avatarUrl={currentPost.author?.avatarUrl || currentPost.authorAvatarUrl}
+                displayName={currentPost.author?.displayName || currentPost.authorName}
+                size={36}
+              />
+            </div>
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span
                 onClick={() => {
@@ -457,84 +482,100 @@ export const ShortsFeedPage: React.FC = () => {
           </p>
         </div>
 
-        {/* Right Floating Actions (Like, Dislike) */}
+        {/* Right Floating Actions (Glassmorphic Action Rail) */}
         <div
           style={{
             position: 'absolute',
-            right: '1rem',
-            bottom: '5rem',
+            right: '0.85rem',
+            bottom: '5.5rem',
             display: 'flex',
             flexDirection: 'column',
-            gap: '1rem',
+            gap: '0.85rem',
             zIndex: 15,
           }}
         >
           <button
             onClick={() => toggleReaction({ postId: currentPost.id, type: 'Like' })}
             style={{
-              backgroundColor: currentPost.currentUserReaction === 'Like' ? 'var(--color-primary)' : 'rgba(0,0,0,0.5)',
+              backgroundColor: currentPost.currentUserReaction === 'Like' ? 'var(--accent-primary, #141B29)' : 'rgba(20, 21, 23, 0.65)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
               color: '#ffffff',
-              padding: '0.75rem',
-              borderRadius: '50%',
+              padding: '0.7rem',
+              borderRadius: '999px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '0.25rem',
+              gap: '0.2rem',
+              cursor: 'pointer',
+              transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            <ThumbsUp size={20} />
-            <span style={{ fontSize: '0.6875rem' }}>{currentPost.likeCount}</span>
+            <ThumbsUp size={19} />
+            <span style={{ fontSize: '0.6875rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{currentPost.likeCount}</span>
           </button>
 
           <button
             onClick={() => toggleReaction({ postId: currentPost.id, type: 'Dislike' })}
             style={{
-              backgroundColor: currentPost.currentUserReaction === 'Dislike' ? 'var(--color-danger)' : 'rgba(0,0,0,0.5)',
+              backgroundColor: currentPost.currentUserReaction === 'Dislike' ? '#DC2626' : 'rgba(20, 21, 23, 0.65)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
               color: '#ffffff',
-              padding: '0.75rem',
-              borderRadius: '50%',
+              padding: '0.7rem',
+              borderRadius: '999px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '0.25rem',
+              gap: '0.2rem',
+              cursor: 'pointer',
+              transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            <ThumbsDown size={20} />
-            <span style={{ fontSize: '0.6875rem' }}>{currentPost.dislikeCount}</span>
+            <ThumbsDown size={19} />
+            <span style={{ fontSize: '0.6875rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{currentPost.dislikeCount}</span>
           </button>
 
           <button
             onClick={() => setIsCommentsOpen(true)}
             style={{
-              backgroundColor: 'rgba(0,0,0,0.5)',
+              backgroundColor: 'rgba(20, 21, 23, 0.65)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
               color: '#ffffff',
-              padding: '0.75rem',
-              borderRadius: '50%',
+              padding: '0.7rem',
+              borderRadius: '999px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '0.25rem',
+              gap: '0.2rem',
+              cursor: 'pointer',
+              transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            <MessageCircle size={20} />
-            <span style={{ fontSize: '0.6875rem' }}>{currentPost.commentCount}</span>
+            <MessageCircle size={19} />
+            <span style={{ fontSize: '0.6875rem', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{currentPost.commentCount}</span>
           </button>
 
           <button
             onClick={() => handleShareShort(currentPost.id)}
             style={{
-              backgroundColor: 'rgba(0,0,0,0.5)',
+              backgroundColor: 'rgba(20, 21, 23, 0.65)',
+              backdropFilter: 'blur(12px)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
               color: '#ffffff',
-              padding: '0.75rem',
-              borderRadius: '50%',
+              padding: '0.7rem',
+              borderRadius: '999px',
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: '0.25rem',
+              gap: '0.2rem',
+              cursor: 'pointer',
+              transition: 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            <Share2 size={20} />
-            <span style={{ fontSize: '0.6875rem' }}>Chia sẻ</span>
+            <Share2 size={19} />
+            <span style={{ fontSize: '0.6875rem', fontWeight: 600 }}>Chia sẻ</span>
           </button>
         </div>
       </div>
@@ -599,9 +640,11 @@ export const ShortsFeedPage: React.FC = () => {
               placeholder="Viết bình luận cho thước phim..."
               style={{
                 flex: 1,
-                padding: '0.5rem 0.85rem',
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid var(--color-border)',
+                padding: '0.55rem 0.95rem',
+                borderRadius: '999px',
+                border: '1px solid var(--border-subtle, #DCDFD9)',
+                backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                color: 'var(--text-primary, #111827)',
                 outline: 'none',
                 fontSize: '0.875rem',
               }}

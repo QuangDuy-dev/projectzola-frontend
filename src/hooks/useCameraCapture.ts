@@ -60,7 +60,7 @@ export function useCameraCapture(): UseCameraCaptureResult {
           video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },
           audio: true,
         });
-      } catch (err: any) {
+      } catch {
         // Fallback to video only if audio is unavailable or denied
         userStream = await navigator.mediaDevices.getUserMedia({
           video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 720 } },

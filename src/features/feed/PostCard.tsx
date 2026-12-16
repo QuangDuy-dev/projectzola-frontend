@@ -109,11 +109,12 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
         padding: '1.25rem',
         display: 'flex',
         flexDirection: 'column',
-        gap: '0.875rem',
-        borderRadius: 'var(--radius-xl)',
-        backgroundColor: 'var(--color-surface)',
-        border: '1px solid rgba(226, 232, 240, 0.75)',
-        boxShadow: 'var(--shadow-card)',
+        gap: '0.9rem',
+        borderRadius: '18px',
+        backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+        border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+        boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.03))',
+        transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       {/* Author Header */}
@@ -161,7 +162,7 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
 
       {/* Media: Video */}
       {videos.length > 0 && (
-        <div style={{ borderRadius: 'var(--radius-lg)', overflow: 'hidden', maxHeight: '460px', boxShadow: 'var(--shadow-sm)', border: '1px solid rgba(226, 232, 240, 0.6)' }}>
+        <div style={{ borderRadius: '14px', overflow: 'hidden', maxHeight: '460px', border: '1px solid var(--border-subtle, #DCDFD9)' }}>
           <SafeVideo videoUrl={videos[0].url} posterUrl={videos[0].thumbnailUrl} />
         </div>
       )}
@@ -173,10 +174,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
             display: 'grid',
             gridTemplateColumns: images.length === 1 ? '1fr' : 'repeat(auto-fit, minmax(200px, 1fr))',
             gap: '0.5rem',
-            borderRadius: 'var(--radius-lg)',
+            borderRadius: '14px',
             overflow: 'hidden',
-            boxShadow: 'var(--shadow-sm)',
-            border: '1px solid rgba(226, 232, 240, 0.6)',
+            border: '1px solid var(--border-subtle, #DCDFD9)',
           }}
         >
           {images.map((img) => (
@@ -217,10 +217,9 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
                 width: '20px',
                 height: '20px',
                 borderRadius: '50%',
-                background: 'var(--color-primary-gradient)',
-                color: '#ffffff',
+                background: 'var(--accent-primary, #141B29)',
+                color: 'var(--accent-primary-text, #ffffff)',
                 fontSize: '11px',
-                boxShadow: '0 2px 6px rgba(255, 90, 0, 0.3)',
               }}
             >
               👍
@@ -301,21 +300,20 @@ export const PostCard: React.FC<PostCardProps> = ({ post, onToggleReaction }) =>
               placeholder="Viết bình luận..."
               style={{
                 flex: 1,
-                padding: '0.5rem 0.85rem',
-                borderRadius: 'var(--radius-pill)',
-                border: '1px solid var(--color-border)',
-                backgroundColor: 'var(--color-surface-hover)',
+                padding: '0.5rem 0.95rem',
+                borderRadius: '999px',
+                border: '1px solid var(--border-subtle, #DCDFD9)',
+                backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                color: 'var(--text-primary, #111827)',
                 outline: 'none',
                 fontSize: '0.875rem',
-                transition: 'border-color var(--dur-feedback) var(--ease-out)',
+                transition: 'border-color 180ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
               onFocus={(e) => {
-                e.currentTarget.style.borderColor = 'var(--color-primary)';
-                e.currentTarget.style.backgroundColor = '#ffffff';
+                e.currentTarget.style.borderColor = 'var(--accent-primary, #141B29)';
               }}
               onBlur={(e) => {
-                e.currentTarget.style.borderColor = 'var(--color-border)';
-                e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)';
+                e.currentTarget.style.borderColor = 'var(--border-subtle, #DCDFD9)';
               }}
             />
             <Button type="submit" size="sm" isLoading={addCommentMutation.isPending}>

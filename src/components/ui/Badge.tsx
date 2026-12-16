@@ -11,8 +11,8 @@ export const Badge: React.FC<BadgeProps> = ({
   ...props
 }) => {
   const variantStyles: Record<string, React.CSSProperties> = {
-    default: { backgroundColor: '#f1f5f9', color: '#475569' },
-    primary: { backgroundColor: 'var(--color-primary-light)', color: 'var(--color-primary)' },
+    default: { backgroundColor: 'var(--bg-surface-alt)', color: 'var(--text-secondary)', border: '1px solid var(--border-subtle)' },
+    primary: { backgroundColor: 'var(--accent-primary-soft)', color: 'var(--accent-primary)' },
     success: { backgroundColor: 'var(--color-success-bg)', color: 'var(--color-success)' },
     warning: { backgroundColor: 'var(--color-warning-bg)', color: 'var(--color-warning)' },
     danger: { backgroundColor: 'var(--color-danger-bg)', color: 'var(--color-danger)' },
@@ -24,11 +24,11 @@ export const Badge: React.FC<BadgeProps> = ({
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        padding: '0.15rem 0.55rem',
+        padding: '0.18rem 0.6rem',
         fontSize: '0.72rem',
-        fontWeight: 700,
+        fontWeight: 600,
         borderRadius: 'var(--radius-full)',
-        letterSpacing: '0.2px',
+        letterSpacing: '0.01em',
         ...variantStyles[variant],
         ...style,
       }}

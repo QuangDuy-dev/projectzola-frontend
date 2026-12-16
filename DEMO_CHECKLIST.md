@@ -9,14 +9,14 @@ Tài liệu này cung cấp kịch bản từng bước (Step-by-Step) để ng�
 
 1. **Khởi động Backend ASP.NET Core**:
    ```bash
-   cd "d:\Projectzola\sever\src\MySocialApp.Api"
+   cd "..\..\sever\src\MySocialApp.Api"
    dotnet run
    ```
    *Đảm bảo backend phản hồi tại `http://localhost:5114`.*
 
 2. **Khởi động Frontend Web App**:
    ```bash
-   cd "d:\Projectzola\client\web app"
+   cd "."
    npm run dev
    ```
    *Mở trình duyệt tại `http://localhost:5173`.*

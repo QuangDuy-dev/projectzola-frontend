@@ -52,7 +52,10 @@ export function usePresence() {
     return unsubscribe;
   }, [isAuthenticated, queryClient]);
 
-  const friendsList = onlineFriendsQuery.data ?? [];
+  const friendsList = useMemo(
+    () => onlineFriendsQuery.data ?? [],
+    [onlineFriendsQuery.data],
+  );
 
   // Build a lookup map combining initial data and realtime overrides
   const presenceMap = useMemo(() => {

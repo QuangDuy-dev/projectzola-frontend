@@ -40,6 +40,13 @@ import type {
   UserSearchDto,
 } from '../../types';
 
+const softCardStyle: React.CSSProperties = {
+  backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+  border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+  borderRadius: '18px',
+  boxShadow: 'var(--shadow-soft, var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.03)))',
+};
+
 const CATEGORY_OPTIONS: { value: SearchType; label: string; icon: React.ReactNode }[] = [
   { value: 'all', label: 'Tất cả', icon: <LayoutGrid size={17} /> },
   { value: 'posts', label: 'Bài viết', icon: <FileText size={17} /> },
@@ -137,6 +144,7 @@ export const SearchPage: React.FC = () => {
     return (
       <div
         key={u.id}
+        className="card-hover-lift"
         onClick={() => navigate(`/profile/${u.id}`)}
         style={{
           display: 'flex',
@@ -144,20 +152,12 @@ export const SearchPage: React.FC = () => {
           justifyContent: 'space-between',
           flexWrap: 'wrap',
           gap: '0.85rem',
-          padding: '0.85rem 1rem',
-          borderRadius: 'var(--radius-lg)',
-          border: '1px solid var(--color-border)',
-          backgroundColor: 'var(--color-surface)',
+          padding: '0.9rem 1rem',
+          borderRadius: '16px',
+          border: '1px solid var(--border-subtle, #DCDFD9)',
+          backgroundColor: 'var(--bg-card-soft, var(--bg-card, #FAFBF9))',
           cursor: 'pointer',
-          transition: 'border-color var(--dur-feedback) var(--ease-out), box-shadow var(--dur-feedback) var(--ease-out)',
-        }}
-        onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = 'var(--color-primary)';
-          e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-        }}
-        onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = 'var(--color-border)';
-          e.currentTarget.style.boxShadow = 'none';
+          transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: '1 1 200px' }}>
@@ -169,19 +169,19 @@ export const SearchPage: React.FC = () => {
           />
           <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text)' }}>
+              <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary, #111827)' }}>
                 {u.displayName}
               </span>
               <Badge variant="default">{u.role}</Badge>
             </div>
-            <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
+            <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)' }}>
               @{u.username} • {u.friendCount ?? 0} bạn bè • {u.followersCount ?? 0} người theo dõi
             </div>
             {u.bio && (
               <div
                 style={{
                   fontSize: '0.8125rem',
-                  color: 'var(--color-text-subtle)',
+                  color: 'var(--text-muted, #6B7280)',
                   marginTop: '0.2rem',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
@@ -197,7 +197,7 @@ export const SearchPage: React.FC = () => {
           <Button
             variant="outline"
             size="sm"
-            style={{ flexShrink: 0 }}
+            style={{ flexShrink: 0, borderRadius: '9999px' }}
             onClick={(e) => {
               e.stopPropagation();
               navigate('/profile');
@@ -229,52 +229,55 @@ export const SearchPage: React.FC = () => {
   const renderProductCard = (p: ProductSearchDto) => (
     <div
       key={p.id}
+      className="card-hover-lift"
       onClick={() => navigate(`/products/${p.id}`)}
       style={{
         display: 'flex',
         gap: '0.85rem',
-        padding: '0.75rem',
-        borderRadius: 'var(--radius-lg)',
-        border: '1px solid var(--color-border)',
-        backgroundColor: 'var(--color-surface)',
+        padding: '0.8rem',
+        borderRadius: '16px',
+        border: '1px solid var(--border-subtle, #DCDFD9)',
+        backgroundColor: 'var(--bg-card-soft, var(--bg-card, #FAFBF9))',
         cursor: 'pointer',
-        transition: 'border-color var(--dur-feedback) var(--ease-out), box-shadow var(--dur-feedback) var(--ease-out)',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = 'var(--color-primary)';
-        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = 'var(--color-border)';
-        e.currentTarget.style.boxShadow = 'none';
+        transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       <div
         style={{
           width: '80px',
           height: '80px',
-          borderRadius: 'var(--radius-md)',
+          borderRadius: '12px',
           overflow: 'hidden',
-          backgroundColor: 'var(--color-surface-hover)',
+          backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+          border: '1px solid var(--border-subtle, #DCDFD9)',
           flexShrink: 0,
         }}
       >
-        <SafeImage src={p.thumbnailUrl} alt={p.name} />
+        <SafeImage src={p.thumbnailUrl} alt={p.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
         <div>
-          <div style={{ fontWeight: 700, fontSize: '0.9375rem', color: 'var(--color-text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div
+            style={{
+              fontWeight: 600,
+              fontSize: '0.9375rem',
+              color: 'var(--text-primary, #111827)',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
             {p.name}
           </div>
-          <div style={{ fontSize: '0.78rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>
+          <div style={{ fontSize: '0.78rem', color: 'var(--text-muted, #6B7280)', marginTop: '0.15rem' }}>
             {p.shop?.name} {p.category?.name ? `• ${p.category.name}` : ''}
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '0.4rem' }}>
-          <span style={{ fontWeight: 800, fontSize: '0.95rem', color: 'var(--color-primary)' }}>
+          <span style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary, #111827)', fontVariantNumeric: 'tabular-nums' }}>
             {formatCurrencyVnd(p.price)}
           </span>
-          <span style={{ fontSize: '0.75rem', color: p.stock > 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>
+          <span style={{ fontSize: '0.72rem', fontWeight: 600, color: p.stock > 0 ? 'var(--color-success, #16A34A)' : 'var(--color-danger, #DC2626)' }}>
             {p.stock > 0 ? `Còn ${p.stock}` : 'Hết hàng'}
           </span>
         </div>
@@ -285,6 +288,7 @@ export const SearchPage: React.FC = () => {
   const renderShopCard = (s: ShopSearchDto) => (
     <div
       key={s.id}
+      className="card-hover-lift"
       onClick={() => navigate(`/shops/${s.id}`)}
       style={{
         display: 'flex',
@@ -292,20 +296,12 @@ export const SearchPage: React.FC = () => {
         justifyContent: 'space-between',
         flexWrap: 'wrap',
         gap: '0.85rem',
-        padding: '0.85rem 1rem',
-        borderRadius: 'var(--radius-lg)',
-        border: '1px solid var(--color-border)',
-        backgroundColor: 'var(--color-surface)',
+        padding: '0.9rem 1rem',
+        borderRadius: '16px',
+        border: '1px solid var(--border-subtle, #DCDFD9)',
+        backgroundColor: 'var(--bg-card-soft, var(--bg-card, #FAFBF9))',
         cursor: 'pointer',
-        transition: 'border-color var(--dur-feedback) var(--ease-out), box-shadow var(--dur-feedback) var(--ease-out)',
-      }}
-      onMouseEnter={(e) => {
-        e.currentTarget.style.borderColor = 'var(--color-primary)';
-        e.currentTarget.style.boxShadow = 'var(--shadow-sm)';
-      }}
-      onMouseLeave={(e) => {
-        e.currentTarget.style.borderColor = 'var(--color-border)';
-        e.currentTarget.style.boxShadow = 'none';
+        transition: 'transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem', minWidth: 0, flex: '1 1 200px' }}>
@@ -313,27 +309,28 @@ export const SearchPage: React.FC = () => {
           style={{
             width: '50px',
             height: '50px',
-            borderRadius: 'var(--radius-md)',
+            borderRadius: '50%',
             overflow: 'hidden',
-            backgroundColor: 'var(--color-primary-light)',
+            backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+            border: '1px solid var(--border-subtle, #DCDFD9)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
             flexShrink: 0,
           }}
         >
-          {s.logoUrl ? <SafeImage src={s.logoUrl} alt={s.name} /> : <Store size={22} color="var(--color-primary)" />}
+          {s.logoUrl ? <SafeImage src={s.logoUrl} alt={s.name} /> : <Store size={20} style={{ color: 'var(--text-primary, #111827)' }} />}
         </div>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-text)' }}>{s.name}</div>
-          <div style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
+          <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--text-primary, #111827)' }}>{s.name}</div>
+          <div style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)' }}>
             {s.productCount} sản phẩm
           </div>
           {s.description && (
             <div
               style={{
                 fontSize: '0.8125rem',
-                color: 'var(--color-text-subtle)',
+                color: 'var(--text-muted, #6B7280)',
                 marginTop: '0.15rem',
                 overflow: 'hidden',
                 textOverflow: 'ellipsis',
@@ -348,7 +345,13 @@ export const SearchPage: React.FC = () => {
       <Button
         variant="outline"
         size="sm"
-        style={{ flexShrink: 0 }}
+        style={{
+          flexShrink: 0,
+          borderRadius: '9999px',
+          backgroundColor: 'var(--bg-card, #FFFFFF)',
+          borderColor: 'var(--border-subtle, #DCDFD9)',
+          color: 'var(--text-primary, #111827)',
+        }}
         onClick={(e) => {
           e.stopPropagation();
           navigate(`/shops/${s.id}`);
@@ -366,7 +369,7 @@ export const SearchPage: React.FC = () => {
     const authorAvatar = post.userAvatarUrl || post.authorAvatarUrl;
 
     return (
-      <Card key={post.id} style={{ padding: '1rem' }}>
+      <Card key={post.id} style={{ ...softCardStyle, borderRadius: '16px', padding: '1.1rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.65rem' }}>
           <div
             onClick={() => navigate(`/profile/${post.userId}`)}
@@ -374,10 +377,10 @@ export const SearchPage: React.FC = () => {
           >
             <UserAvatar avatarUrl={authorAvatar} displayName={authorName} size={38} clickable={false} />
             <div>
-              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--color-text)' }}>
+              <div style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary, #111827)' }}>
                 {authorName}
               </div>
-              <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+              <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #6B7280)' }}>
                 @{post.username} • {formatRelativeTime(post.createdAt)}
               </div>
             </div>
@@ -386,7 +389,15 @@ export const SearchPage: React.FC = () => {
         </div>
 
         {post.content && (
-          <p style={{ fontSize: '0.925rem', color: 'var(--color-text)', lineHeight: 1.55, marginBottom: firstMedia ? '0.75rem' : '0.5rem', whiteSpace: 'pre-wrap' }}>
+          <p
+            style={{
+              fontSize: '0.925rem',
+              color: 'var(--text-primary, #111827)',
+              lineHeight: 1.55,
+              marginBottom: firstMedia ? '0.75rem' : '0.5rem',
+              whiteSpace: 'pre-wrap',
+            }}
+          >
             {post.content}
           </p>
         )}
@@ -394,7 +405,7 @@ export const SearchPage: React.FC = () => {
         {firstMedia && (
           <div
             style={{
-              borderRadius: 'var(--radius-md)',
+              borderRadius: '14px',
               overflow: 'hidden',
               maxHeight: '340px',
               backgroundColor: '#000',
@@ -409,7 +420,17 @@ export const SearchPage: React.FC = () => {
           </div>
         )}
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem', fontSize: '0.8125rem', color: 'var(--color-text-muted)', paddingTop: '0.5rem', borderTop: '1px solid var(--color-border)' }}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '1.25rem',
+            fontSize: '0.8125rem',
+            color: 'var(--text-muted, #6B7280)',
+            paddingTop: '0.55rem',
+            borderTop: '1px solid var(--border-subtle, #DCDFD9)',
+          }}
+        >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <Heart size={15} /> {post.likeCount ?? 0} lượt thích
           </span>
@@ -431,10 +452,10 @@ export const SearchPage: React.FC = () => {
           justifyContent: 'space-between',
           marginTop: '1rem',
           paddingTop: '1rem',
-          borderTop: '1px solid var(--color-border)',
+          borderTop: '1px solid var(--border-subtle, #DCDFD9)',
         }}
       >
-        <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
+        <span style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)' }}>
           Trang {currentPage} / {totalPages} ({totalCount} kết quả)
         </span>
         <div style={{ display: 'flex', gap: '0.5rem' }}>
@@ -443,6 +464,7 @@ export const SearchPage: React.FC = () => {
             size="sm"
             disabled={currentPage <= 1}
             onClick={() => updateParams({ page: currentPage - 1 })}
+            style={{ borderRadius: '9999px' }}
           >
             <ChevronLeft size={16} /> Trước
           </Button>
@@ -451,6 +473,7 @@ export const SearchPage: React.FC = () => {
             size="sm"
             disabled={currentPage >= totalPages}
             onClick={() => updateParams({ page: currentPage + 1 })}
+            style={{ borderRadius: '9999px' }}
           >
             Sau <ChevronRight size={16} />
           </Button>
@@ -478,14 +501,14 @@ export const SearchPage: React.FC = () => {
     }
 
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
         {hasUsers && (
-          <Card>
+          <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Users size={18} color="var(--color-primary)" /> Mọi người ({getTotal(data.users)})
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary, #111827)' }}>
+                <Users size={18} /> Mọi người ({getTotal(data.users)})
               </h3>
-              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'users', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0, borderRadius: '9999px' }} onClick={() => updateParams({ type: 'users', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -496,12 +519,12 @@ export const SearchPage: React.FC = () => {
         )}
 
         {hasProducts && (
-          <Card>
+          <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <ShoppingBag size={18} color="var(--color-primary)" /> Sản phẩm ({getTotal(data.products)})
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary, #111827)' }}>
+                <ShoppingBag size={18} /> Sản phẩm ({getTotal(data.products)})
               </h3>
-              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'products', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0, borderRadius: '9999px' }} onClick={() => updateParams({ type: 'products', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -512,12 +535,12 @@ export const SearchPage: React.FC = () => {
         )}
 
         {hasShops && (
-          <Card>
+          <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Store size={18} color="var(--color-primary)" /> Cửa hàng ({getTotal(data.shops)})
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary, #111827)' }}>
+                <Store size={18} /> Cửa hàng ({getTotal(data.shops)})
               </h3>
-              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'shops', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0, borderRadius: '9999px' }} onClick={() => updateParams({ type: 'shops', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -528,12 +551,12 @@ export const SearchPage: React.FC = () => {
         )}
 
         {hasPosts && (
-          <Card>
+          <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <FileText size={18} color="var(--color-primary)" /> Bài viết ({getTotal(data.posts)})
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary, #111827)' }}>
+                <FileText size={18} /> Bài viết ({getTotal(data.posts)})
               </h3>
-              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'posts', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0, borderRadius: '9999px' }} onClick={() => updateParams({ type: 'posts', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -544,12 +567,12 @@ export const SearchPage: React.FC = () => {
         )}
 
         {hasShorts && (
-          <Card>
+          <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', marginBottom: '0.85rem' }}>
-              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-                <Film size={18} color="var(--color-primary)" /> Thước phim ({getTotal(data.shorts)})
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-primary, #111827)' }}>
+                <Film size={18} /> Thước phim ({getTotal(data.shorts)})
               </h3>
-              <Button variant="ghost" size="sm" style={{ flexShrink: 0 }} onClick={() => updateParams({ type: 'shorts', page: 1 })}>
+              <Button variant="ghost" size="sm" style={{ flexShrink: 0, borderRadius: '9999px' }} onClick={() => updateParams({ type: 'shorts', page: 1 })}>
                 Xem tất cả
               </Button>
             </div>
@@ -571,8 +594,8 @@ export const SearchPage: React.FC = () => {
         return <EmptyState title="Không có người dùng nào" description={`Không tìm thấy người dùng nào cho "${q}".`} />;
       }
       return (
-        <Card>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem' }}>
+        <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary, #111827)' }}>
             Mọi người ({getTotal(res)})
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -589,8 +612,8 @@ export const SearchPage: React.FC = () => {
         return <EmptyState title="Không có sản phẩm nào" description={`Không tìm thấy sản phẩm nào cho "${q}".`} />;
       }
       return (
-        <Card>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem' }}>
+        <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary, #111827)' }}>
             Sản phẩm ({getTotal(res)})
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: '0.75rem' }}>
@@ -607,8 +630,8 @@ export const SearchPage: React.FC = () => {
         return <EmptyState title="Không có cửa hàng nào" description={`Không tìm thấy cửa hàng nào cho "${q}".`} />;
       }
       return (
-        <Card>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem' }}>
+        <Card style={{ ...softCardStyle, padding: '1.25rem' }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '1rem', color: 'var(--text-primary, #111827)' }}>
             Cửa hàng ({getTotal(res)})
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
@@ -626,7 +649,7 @@ export const SearchPage: React.FC = () => {
       }
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary, #111827)' }}>
             Bài viết ({getTotal(res)})
           </h3>
           {res.items.map((p) => renderPostCard(p, false))}
@@ -642,7 +665,7 @@ export const SearchPage: React.FC = () => {
       }
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-          <h3 style={{ fontSize: '1.05rem', fontWeight: 700 }}>
+          <h3 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary, #111827)' }}>
             Thước phim ({getTotal(res)})
           </h3>
           {res.items.map((p) => renderPostCard(p, true))}
@@ -655,39 +678,51 @@ export const SearchPage: React.FC = () => {
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1.5rem', alignItems: 'flex-start', width: '100%', maxWidth: '100%', minWidth: 0 }}>
+    <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: '1.25rem', alignItems: 'flex-start', width: '100%', maxWidth: '100%', minWidth: 0 }}>
       {/* Left Sidebar: Kết quả tìm kiếm & Bộ lọc */}
       <aside
         style={{
-          width: isMobile ? '100%' : '230px',
+          width: isMobile ? '100%' : '240px',
           flexShrink: 0,
           position: isMobile ? 'static' : 'sticky',
           top: 'calc(var(--header-height) + 1.25rem)',
         }}
       >
-        <Card style={{ padding: '1rem' }}>
-          <div style={{ paddingBottom: '0.75rem', borderBottom: '1px solid var(--color-border)', marginBottom: '0.75rem' }}>
-            <h2 style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--color-text)' }}>
+        <Card style={{ ...softCardStyle, padding: '1.1rem' }}>
+          <div style={{ paddingBottom: '0.75rem', borderBottom: '1px solid var(--border-subtle, #DCDFD9)', marginBottom: '0.85rem' }}>
+            <h2 style={{ fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary, #111827)' }}>
               Kết quả tìm kiếm
             </h2>
             {q && (
-              <p style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)', marginTop: '0.2rem', wordBreak: 'break-word' }}>
-                Từ khóa: <strong>"{q}"</strong>
+              <p style={{ fontSize: '0.8125rem', color: 'var(--text-muted, #6B7280)', marginTop: '0.2rem', wordBreak: 'break-word' }}>
+                Từ khóa: <strong style={{ color: 'var(--text-primary, #111827)' }}>"{q}"</strong>
               </p>
             )}
           </div>
 
           {/* Category Filters */}
           <div style={{ marginBottom: '1rem' }}>
-            <div style={{ fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-muted)', textTransform: 'uppercase', marginBottom: '0.5rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+            <div
+              style={{
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                color: 'var(--text-muted, #6B7280)',
+                textTransform: 'uppercase',
+                letterSpacing: '0.04em',
+                marginBottom: '0.55rem',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+              }}
+            >
               <SlidersHorizontal size={13} /> Bộ lọc
             </div>
             <div
               style={{
-                display: isMobile ? 'flex' : 'flex',
+                display: 'flex',
                 flexDirection: isMobile ? 'row' : 'column',
                 flexWrap: isMobile ? 'wrap' : 'nowrap',
-                gap: '0.25rem',
+                gap: '0.3rem',
               }}
             >
               {CATEGORY_OPTIONS.map((opt) => {
@@ -700,16 +735,17 @@ export const SearchPage: React.FC = () => {
                     style={{
                       display: 'flex',
                       alignItems: 'center',
-                      gap: '0.65rem',
-                      padding: '0.55rem 0.75rem',
-                      borderRadius: 'var(--radius-md)',
-                      fontSize: '0.875rem',
-                      fontWeight: isActive ? 700 : 500,
-                      color: isActive ? 'var(--color-primary)' : 'var(--color-text)',
-                      backgroundColor: isActive ? 'var(--color-primary-light)' : 'transparent',
+                      gap: '0.6rem',
+                      padding: '0.55rem 0.85rem',
+                      borderRadius: '9999px',
+                      fontSize: '0.85rem',
+                      fontWeight: isActive ? 600 : 500,
+                      color: isActive ? 'var(--accent-primary-text, #FFFFFF)' : 'var(--text-primary, #111827)',
+                      backgroundColor: isActive ? 'var(--accent-primary, #141B29)' : 'transparent',
                       border: 'none',
                       cursor: 'pointer',
                       textAlign: 'left',
+                      transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
                     }}
                   >
                     {opt.icon}
@@ -721,9 +757,9 @@ export const SearchPage: React.FC = () => {
           </div>
 
           {/* Sort & Date Filters */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.75rem', borderTop: '1px solid var(--color-border)' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', paddingTop: '0.85rem', borderTop: '1px solid var(--border-subtle, #DCDFD9)' }}>
             <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.3rem' }}>
+              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted, #6B7280)', marginBottom: '0.35rem' }}>
                 Sắp xếp
               </label>
               <select
@@ -731,12 +767,13 @@ export const SearchPage: React.FC = () => {
                 onChange={(e) => updateParams({ sort: e.target.value, page: 1 })}
                 style={{
                   width: '100%',
-                  padding: '0.45rem 0.65rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border-strong)',
-                  backgroundColor: 'var(--color-surface)',
-                  color: 'var(--color-text)',
+                  padding: '0.45rem 0.75rem',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border-subtle, #DCDFD9)',
+                  backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                  color: 'var(--text-primary, #111827)',
                   fontSize: '0.85rem',
+                  outline: 'none',
                 }}
               >
                 {SORT_OPTIONS.map((o) => (
@@ -748,7 +785,7 @@ export const SearchPage: React.FC = () => {
             </div>
 
             <div>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', fontWeight: 700, color: 'var(--color-text-muted)', marginBottom: '0.3rem' }}>
+              <label style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted, #6B7280)', marginBottom: '0.35rem' }}>
                 <Calendar size={13} /> Ngày đăng
               </label>
               <select
@@ -756,12 +793,13 @@ export const SearchPage: React.FC = () => {
                 onChange={(e) => updateParams({ dateRange: e.target.value, page: 1 })}
                 style={{
                   width: '100%',
-                  padding: '0.45rem 0.65rem',
-                  borderRadius: 'var(--radius-md)',
-                  border: '1px solid var(--color-border-strong)',
-                  backgroundColor: 'var(--color-surface)',
-                  color: 'var(--color-text)',
+                  padding: '0.45rem 0.75rem',
+                  borderRadius: '12px',
+                  border: '1px solid var(--border-subtle, #DCDFD9)',
+                  backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                  color: 'var(--text-primary, #111827)',
                   fontSize: '0.85rem',
+                  outline: 'none',
                 }}
               >
                 {DATE_OPTIONS.map((o) => (
@@ -777,10 +815,22 @@ export const SearchPage: React.FC = () => {
 
       {/* Right Main Area */}
       <div style={{ flex: 1, minWidth: 0, width: '100%', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-        {/* Inline Search Form (great for mobile & quick refinement) */}
-        <form onSubmit={handleSearchSubmit} style={{ display: 'flex', gap: '0.5rem', width: '100%', minWidth: 0 }}>
+        {/* Inline Search Form */}
+        <form
+          onSubmit={handleSearchSubmit}
+          style={{
+            ...softCardStyle,
+            borderRadius: '9999px',
+            padding: '0.35rem 0.4rem 0.35rem 1rem',
+            display: 'flex',
+            gap: '0.5rem',
+            width: '100%',
+            minWidth: 0,
+            alignItems: 'center',
+          }}
+        >
           <div style={{ flex: 1, minWidth: 0, position: 'relative', display: 'flex', alignItems: 'center' }}>
-            <Search size={16} color="var(--color-text-muted)" style={{ position: 'absolute', left: '0.85rem' }} />
+            <Search size={16} style={{ color: 'var(--text-muted, #6B7280)', flexShrink: 0 }} />
             <input
               type="text"
               value={localQuery}
@@ -789,18 +839,27 @@ export const SearchPage: React.FC = () => {
               style={{
                 width: '100%',
                 minWidth: 0,
-                height: '42px',
-                padding: '0 0.9rem 0 2.4rem',
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid var(--color-border-strong)',
-                backgroundColor: 'var(--color-surface)',
-                color: 'var(--color-text)',
+                height: '38px',
+                padding: '0 0.75rem',
+                border: 'none',
+                backgroundColor: 'transparent',
+                color: 'var(--text-primary, #111827)',
                 fontSize: '0.875rem',
                 outline: 'none',
               }}
             />
           </div>
-          <Button type="submit" variant="primary" style={{ flexShrink: 0 }}>
+          <Button
+            type="submit"
+            variant="primary"
+            style={{
+              flexShrink: 0,
+              borderRadius: '9999px',
+              background: 'var(--accent-primary, #141B29)',
+              color: 'var(--accent-primary-text, #FFFFFF)',
+              boxShadow: 'none',
+            }}
+          >
             Tìm kiếm
           </Button>
         </form>

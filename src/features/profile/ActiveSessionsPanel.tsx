@@ -122,12 +122,10 @@ export function ActiveSessionsPanel({
                   justifyContent: 'space-between',
                   padding: '1rem',
                   borderRadius: 'var(--radius-lg)',
-                  border: session.isCurrent
-                    ? '1.5px solid var(--color-primary)'
-                    : '1px solid var(--color-border)',
+                  border: '1px solid var(--border-subtle, #DCDFD9)',
                   backgroundColor: session.isCurrent
-                    ? 'rgba(255, 90, 0, 0.03)'
-                    : 'var(--color-surface)',
+                    ? 'var(--bg-surface-alt, #F2F3F0)'
+                    : 'var(--bg-card, #FFFFFF)',
                   flexWrap: 'wrap',
                   gap: '0.75rem',
                   transition: 'background-color 0.15s ease',

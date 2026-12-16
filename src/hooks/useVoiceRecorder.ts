@@ -32,6 +32,7 @@ export function useVoiceRecorder(): UseVoiceRecorderResult {
   const timerIntervalRef = useRef<number | null>(null);
   const sampleIntervalRef = useRef<number | null>(null);
   const startTimeRef = useRef<number>(0);
+  const stopRecordingRef = useRef<(() => Promise<RecordedVoiceResult | null>) | null>(null);
 
   const cleanupAudio = useCallback(() => {
     if (timerIntervalRef.current) {
@@ -128,7 +129,7 @@ export function useVoiceRecorder(): UseVoiceRecorderResult {
         setRecordingSeconds((prev) => {
           if (prev >= 299) {
             // Auto stop at 300 seconds
-            stopRecording();
+            stopRecordingRef.current?.();
             return 300;
           }
           return prev + 1;
@@ -200,6 +201,10 @@ export function useVoiceRecorder(): UseVoiceRecorderResult {
       recorder.stop();
     });
   }, [cleanupAudio]);
+
+  useEffect(() => {
+    stopRecordingRef.current = stopRecording;
+  }, [stopRecording]);
 
   useEffect(() => {
     return () => {

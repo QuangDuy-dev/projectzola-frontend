@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 >nul
 echo ========================================================
-echo       QUY TRINH CAP NHAT GIAO DIEN (CLOUDFLARE PAGES)
+echo       QUY TRINH CAP NHAT GIAO DIEN (CLOUDFLARE WORKERS)
 echo ========================================================
 echo.
 
@@ -29,7 +29,7 @@ if %errorlevel% equ 0 (
     echo.
     echo ========================================================
     echo   DA DAY LEN GITHUB THANH CONG!
-    echo   Cloudflare Pages dang tu dong cap nhat sau 20-30 giay.
+    echo   Cloudflare Workers dang tu dong cap nhat sau 20-30 giay.
     echo ========================================================
 ) else (
     echo.

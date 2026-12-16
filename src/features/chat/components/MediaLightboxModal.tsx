@@ -40,12 +40,12 @@ export const MediaLightboxModal: React.FC<MediaLightboxModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose, attachments.length]);
 
-  if (!isOpen || attachments.length === 0) return null;
-
   const current = attachments[currentIndex] || attachments[0];
-  const isVideo = current.attachmentType === 'Video' || current.mimeType.startsWith('video/');
-  const resolvedUrl = resolveMediaUrl(current.storageUrl);
+  const isVideo = current ? (current.attachmentType === 'Video' || current.mimeType.startsWith('video/')) : false;
+  const resolvedUrl = isOpen && current ? resolveMediaUrl(current.storageUrl) : null;
   const { blobUrl: downloadBlobUrl } = useMediaBlobUrl(resolvedUrl);
+
+  if (!isOpen || attachments.length === 0 || !current) return null;
 
   const handlePrev = (e: React.MouseEvent) => {
     e.stopPropagation();

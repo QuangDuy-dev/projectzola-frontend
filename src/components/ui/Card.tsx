@@ -9,33 +9,39 @@ export const Card: React.FC<CardProps> = ({
   hoverable = false,
   style,
   className = '',
+  onMouseEnter,
+  onMouseLeave,
   ...props
 }) => {
   return (
     <div
       style={{
-        backgroundColor: 'var(--color-surface)',
+        backgroundColor: 'var(--bg-card)',
         borderRadius: 'var(--radius-xl)',
-        border: '1px solid rgba(226, 232, 240, 0.7)',
-        boxShadow: 'var(--shadow-card)',
+        border: '1px solid var(--border-subtle)',
+        boxShadow: 'var(--shadow-soft)',
         padding: 'var(--spacing-md)',
-        transition: hoverable ? 'transform var(--dur-feedback) var(--ease-out), box-shadow var(--dur-feedback) var(--ease-out), border-color var(--dur-feedback) var(--ease-out)' : undefined,
+        transition: hoverable
+          ? 'transform 240ms var(--ease-spring-apple), box-shadow 240ms var(--ease-spring-apple), border-color 200ms ease, background-color 220ms ease'
+          : 'background-color 220ms ease, border-color 220ms ease',
         ...style,
       }}
       className={className}
       onMouseEnter={(e) => {
         if (hoverable) {
           e.currentTarget.style.transform = 'translateY(-2px)';
-          e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)';
-          e.currentTarget.style.borderColor = 'rgba(255, 90, 0, 0.2)';
+          e.currentTarget.style.boxShadow = 'var(--shadow-soft-hover)';
+          e.currentTarget.style.borderColor = 'var(--border-strong)';
         }
+        onMouseEnter?.(e);
       }}
       onMouseLeave={(e) => {
         if (hoverable) {
           e.currentTarget.style.transform = 'none';
-          e.currentTarget.style.boxShadow = 'var(--shadow-card)';
-          e.currentTarget.style.borderColor = 'rgba(226, 232, 240, 0.7)';
+          e.currentTarget.style.boxShadow = 'var(--shadow-soft)';
+          e.currentTarget.style.borderColor = 'var(--border-subtle)';
         }
+        onMouseLeave?.(e);
       }}
       {...props}
     >

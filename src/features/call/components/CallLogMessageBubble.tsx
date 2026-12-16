@@ -95,15 +95,14 @@ export const CallLogMessageBubble: React.FC<CallLogMessageBubbleProps> = ({ mess
           alignItems: 'center',
           gap: '0.75rem',
           padding: '0.625rem 0.875rem',
-          borderRadius: '16px',
+          borderRadius: '14px',
           backgroundColor: isMissed
-            ? 'rgba(239, 68, 68, 0.08)'
+            ? 'rgba(239, 68, 68, 0.14)'
             : isCaller
-            ? 'var(--color-primary-light, #e0f2fe)'
-            : 'var(--color-surface-hover, #f1f5f9)',
-          border: `1px solid ${isMissed ? 'rgba(239, 68, 68, 0.25)' : 'var(--color-border, #e2e8f0)'}`,
+            ? 'rgba(255, 255, 255, 0.12)'
+            : 'var(--bg-surface-alt, #F2F3F0)',
+          border: 'none',
           maxWidth: '340px',
-          boxShadow: '0 2px 6px rgba(0, 0, 0, 0.04)',
         }}
       >
         {/* Status Icon */}
@@ -137,7 +136,7 @@ export const CallLogMessageBubble: React.FC<CallLogMessageBubbleProps> = ({ mess
             style={{
               fontSize: '0.875rem',
               fontWeight: 600,
-              color: isMissed ? '#ef4444' : 'var(--color-text, #0f172a)',
+              color: isMissed ? (isCaller ? '#FCA5A5' : '#DC2626') : isCaller ? '#FFFFFF' : 'var(--text-primary, #111827)',
               whiteSpace: 'nowrap',
               overflow: 'hidden',
               textOverflow: 'ellipsis',
@@ -145,7 +144,7 @@ export const CallLogMessageBubble: React.FC<CallLogMessageBubbleProps> = ({ mess
           >
             {titleText}
           </span>
-          <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted, #64748b)' }}>
+          <span style={{ fontSize: '0.75rem', color: isCaller ? 'rgba(255,255,255,0.72)' : 'var(--text-muted, #6B7280)' }}>
             {formattedTime}
           </span>
         </div>
@@ -157,15 +156,14 @@ export const CallLogMessageBubble: React.FC<CallLogMessageBubbleProps> = ({ mess
             className="call-back-btn"
             onClick={handleCallBack}
             style={{
-              background: 'none',
               border: 'none',
-              color: '#0284c7',
+              color: isCaller ? '#FFFFFF' : '#141B29',
               fontSize: '0.8125rem',
               fontWeight: 600,
               cursor: 'pointer',
               padding: '6px 10px',
               borderRadius: '8px',
-              backgroundColor: 'rgba(2, 132, 199, 0.09)',
+              backgroundColor: isCaller ? 'rgba(255, 255, 255, 0.16)' : 'rgba(20, 27, 41, 0.08)',
               display: 'flex',
               alignItems: 'center',
               gap: '0.375rem',

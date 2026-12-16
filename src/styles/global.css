@@ -1,5 +1,4 @@
 @import './theme.css';
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -8,14 +7,22 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+html {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
 body {
-  font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-  color: var(--color-text);
-  background-color: var(--color-background);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  color: var(--text-primary);
+  background-color: var(--bg-canvas);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow-x: hidden;
+  transition: background-color 260ms var(--ease-spring-apple), color 220ms ease;
 }
 
 a {
@@ -44,53 +51,161 @@ img, video {
   display: block;
 }
 
-/* evondevKit Ultra-thin Scrollbar (4px) */
-::-webkit-scrollbar {
-  width: 4px;
-  height: 4px;
+/* Fallback scrollbar styling for browsers without scrollbar-color */
+@supports not (scrollbar-color: auto) {
+  html,
+  .scroller {
+    scrollbar-width: auto;
+  }
+
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: var(--scrollbar-track);
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: var(--radius-full);
+  }
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
+/* Native Modal Dialog Scroll Containment & Backdrop */
+dialog:modal {
+  overscroll-behavior: contain;
 }
 
-::-webkit-scrollbar-thumb {
-  background: rgba(148, 163, 184, 0.35);
-  border-radius: var(--radius-full);
+dialog::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background-color: rgba(17, 24, 39, 0.45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(100, 116, 139, 0.6);
-}
-
-/* Glassmorphism Surfaces (P8) */
+/* Soft UI Glass & Dock Surfaces */
 .glass-header {
   background: var(--color-surface-overlay);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-bottom: 1px solid rgba(226, 232, 240, 0.75);
+  border-bottom: 1px solid var(--border-subtle);
 }
 
 .glass-dock {
-  background: rgba(255, 255, 255, 0.88);
+  background: var(--color-surface-overlay);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
-  border-top: 1px solid rgba(226, 232, 240, 0.75);
-  box-shadow: 0 -4px 20px -4px rgba(15, 23, 42, 0.05);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -4px 20px -4px rgba(0, 0, 0, 0.08);
 }
 
-/* Card Hover Elevation (P7) */
+/* Apple-like Spring Motion Utilities */
+.spring-transition {
+  transition:
+    transform 240ms var(--ease-spring-apple),
+    opacity 220ms var(--ease-spring-apple),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    box-shadow 240ms var(--ease-spring-apple),
+    color 180ms ease;
+}
+
 .card-hover-lift {
-  transition: transform var(--dur-feedback) var(--ease-out), box-shadow var(--dur-feedback) var(--ease-out), border-color var(--dur-feedback) var(--ease-out);
+  transition:
+    transform 240ms var(--ease-spring-apple),
+    box-shadow 240ms var(--ease-spring-apple),
+    border-color 220ms ease;
 }
 
 .card-hover-lift:hover {
   transform: translateY(-2px);
-  box-shadow: var(--shadow-card-hover);
-  border-color: rgba(255, 90, 0, 0.25);
+  box-shadow: var(--shadow-soft-hover);
+  border-color: var(--border-strong);
 }
 
-/* Animations */
+.press-scale {
+  transition: transform 180ms var(--ease-spring-apple);
+}
+
+.press-scale:active:not(:disabled) {
+  transform: scale(0.985);
+}
+
+@keyframes modalSpringEnter {
+  from {
+    opacity: 0.92;
+    transform: translateY(8px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.modal-spring-enter {
+  animation: modalSpringEnter 280ms var(--ease-spring-apple) both;
+}
+
+@keyframes pageSpringEnter {
+  from {
+    opacity: 0.72;
+    transform: translateY(10px) scale(0.992);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.page-spring-enter {
+  animation: pageSpringEnter 280ms var(--ease-spring-apple) both;
+}
+
+@keyframes softShimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.soft-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--bg-surface-alt, #F2F3F0) 25%,
+    var(--border-subtle, #DCDFD9) 50%,
+    var(--bg-surface-alt, #F2F3F0) 75%
+  );
+  background-size: 200% 100%;
+  animation: softShimmer 1.45s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+html:has([role="dialog"][aria-modal="true"]),
+html:has([role="dialog"][aria-modal="true"]) body,
+html:has([role="dialog"][aria-modal="true"]) #root,
+html:has([role="dialog"][aria-modal="true"]) #root * {
+  overflow: hidden !important;
+}
+
+@keyframes drawerSpringEnter {
+  from {
+    opacity: 0;
+    transform: translateX(-16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.drawer-spring-enter {
+  animation: drawerSpringEnter 300ms var(--ease-spring-apple) both;
+}
+
 @keyframes spin {
   from { transform: rotate(0deg); }
   to { transform: rotate(360deg); }
@@ -98,7 +213,7 @@ img, video {
 
 @keyframes pulseGlow {
   0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.15); opacity: 0.75; }
+  50% { transform: scale(1.12); opacity: 0.78; }
 }
 
 /* Accessibility: Reduced Motion */
@@ -136,7 +251,7 @@ img, video {
 .grid { display: grid; }
 
 /* Text utilities */
-.text-muted { color: var(--color-text-muted); }
+.text-muted { color: var(--text-muted); }
 .text-sm { font-size: 0.875rem; }
 .text-xs { font-size: 0.75rem; }
 .font-semibold { font-weight: 600; }
@@ -157,4 +272,3 @@ img, video {
     display: none !important;
   }
 }
-

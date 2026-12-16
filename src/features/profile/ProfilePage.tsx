@@ -382,10 +382,18 @@ export const ProfilePage: React.FC = () => {
   const posts = postsData?.items || [];
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-      {/* Profile Header Card */}
-      <Card>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', alignItems: 'center' }}>
+    <div style={{ maxWidth: '960px', margin: '0 auto', display: 'flex', flexDirection: 'column', gap: '1.5rem', paddingBottom: '2rem' }}>
+      {/* Soft UI Profile Header Card */}
+      <Card
+        style={{
+          padding: '2rem 1.5rem',
+          borderRadius: '20px',
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+          border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+          boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05))',
+        }}
+      >
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', alignItems: 'center' }}>
           {/* Avatar Section */}
           <div style={{ position: 'relative' }}>
             <div
@@ -394,8 +402,8 @@ export const ProfilePage: React.FC = () => {
                 height: '120px',
                 borderRadius: '50%',
                 overflow: 'hidden',
-                border: '3px solid var(--color-primary-light)',
-                backgroundColor: 'var(--color-surface-hover)',
+                border: '3px solid var(--border-subtle, #DCDFD9)',
+                backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
               }}
             >
               <UserAvatar
@@ -423,20 +431,20 @@ export const ProfilePage: React.FC = () => {
                     position: 'absolute',
                     bottom: 0,
                     right: 0,
-                    backgroundColor: 'var(--color-primary)',
-                    color: '#ffffff',
+                    backgroundColor: 'var(--accent-primary, #141B29)',
+                    color: 'var(--accent-primary-text, #FFFFFF)',
                     width: '36px',
                     height: '36px',
                     borderRadius: '50%',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    boxShadow: 'var(--shadow-md)',
-                    border: 'none',
+                    boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+                    border: '2px solid var(--bg-card, #FFFFFF)',
                     cursor: 'pointer',
                   }}
                 >
-                  <Camera size={18} />
+                  <Camera size={16} />
                 </button>
               </>
             )}
@@ -464,26 +472,26 @@ export const ProfilePage: React.FC = () => {
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.5rem',
-                  backgroundColor: 'var(--color-surface-hover)',
-                  border: '1px solid var(--color-border)',
-                  borderRadius: 'var(--radius-full)',
-                  padding: '0.25rem 0.75rem',
+                  backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                  border: '1px solid var(--border-subtle, #DCDFD9)',
+                  borderRadius: '999px',
+                  padding: '0.3rem 0.85rem',
                   fontSize: '0.8125rem',
                   cursor: 'pointer',
                   userSelect: 'all',
-                  transition: 'all 0.15s ease',
+                  transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
                 }}
               >
-                <span style={{ fontWeight: 600, color: 'var(--color-text-muted)' }}>ID:</span>
+                <span style={{ fontWeight: 600, color: 'var(--text-muted)' }}>ID:</span>
                 <code
                   style={{
                     fontFamily: 'monospace',
                     fontSize: '0.8125rem',
-                    color: 'var(--color-primary)',
+                    color: 'var(--text-primary)',
                     fontWeight: 600,
                   }}
                 >
-                  {profileData.id}
+                  {profileData.id.slice(0, 8)}...
                 </code>
                 <span
                   style={{
@@ -715,15 +723,29 @@ export const ProfilePage: React.FC = () => {
               const firstMedia = post.media?.[0];
               const mediaUrl = firstMedia?.url || firstMedia?.storageUrl;
               return (
-              <Card key={post.id} style={{ padding: '0.75rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <Card
+                key={post.id}
+                className="card-hover-lift"
+                style={{
+                  padding: '0.875rem',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.625rem',
+                  borderRadius: '18px',
+                  backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+                  border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+                  boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05))',
+                  transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1)',
+                }}
+              >
                 {firstMedia ? (
                   <div
                     style={{
                       width: '100%',
                       height: '180px',
-                      borderRadius: 'var(--radius-md)',
+                      borderRadius: '14px',
                       overflow: 'hidden',
-                      backgroundColor: '#000000',
+                      backgroundColor: '#141517',
                     }}
                   >
                     {firstMedia.mediaType === 'Video' ? (

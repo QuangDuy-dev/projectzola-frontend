@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CallType } from '../../../types';
 import { RTC_CONFIGURATION } from '../utils/rtcConfig';
 
@@ -33,6 +33,7 @@ export function useWebRTC(): UseWebRTCReturn {
   const [isScreenSharing, setIsScreenSharing] = useState(false);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
+  const stopScreenShareRef = useRef<(() => Promise<void>) | null>(null);
   const localStreamRef = useRef<MediaStream | null>(null);
   const screenTrackRef = useRef<MediaStreamTrack | null>(null);
   const originalVideoTrackRef = useRef<MediaStreamTrack | null>(null);
@@ -260,7 +261,7 @@ export function useWebRTC(): UseWebRTCReturn {
       }
 
       screenTrack.onended = () => {
-        stopScreenShare();
+        stopScreenShareRef.current?.();
       };
 
       setIsScreenSharing(true);
@@ -288,6 +289,10 @@ export function useWebRTC(): UseWebRTCReturn {
 
     setIsScreenSharing(false);
   }, []);
+
+  useEffect(() => {
+    stopScreenShareRef.current = stopScreenShare;
+  }, [stopScreenShare]);
 
   const cleanup = useCallback((): void => {
     if (localStreamRef.current) {

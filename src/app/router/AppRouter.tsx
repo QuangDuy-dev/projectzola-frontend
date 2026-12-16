@@ -1,32 +1,36 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { MainLayout } from '../layouts/MainLayout';
 import { ProtectedRoute } from './ProtectedRoute';
 import { RoleRoute } from './RoleRoute';
+import { LoadingState } from '../../components/common/LoadingState';
 
-// Feature Pages
+// Feature Pages (Eager core routes)
 import { LoginPage } from '../../features/auth/LoginPage';
 import { RegisterPage } from '../../features/auth/RegisterPage';
 import { SocialFeedPage } from '../../features/feed/SocialFeedPage';
-import { ShortsFeedPage } from '../../features/shorts/ShortsFeedPage';
 import { ShoppingHomePage } from '../../features/shopping/ShoppingHomePage';
 import { ProductDetailPage } from '../../features/shopping/ProductDetailPage';
 import { ShopDetailPage } from '../../features/shopping/ShopDetailPage';
 import { CartPage } from '../../features/cart/CartPage';
 import { BuyerOrdersPage } from '../../features/orders/BuyerOrdersPage';
-import { ChatPage } from '../../features/chat/ChatPage';
 import { JoinByInvitePage } from '../../features/chat/JoinByInvitePage';
 import { NotificationsPage } from '../../features/notifications/NotificationsPage';
-import { AssistantPage } from '../../features/chatbot/AssistantPage';
-import { ProfilePage } from '../../features/profile/ProfilePage';
-import { ShopOwnerDashboardPage } from '../../features/shop-owner/ShopOwnerDashboardPage';
-import { ShipperDashboardPage } from '../../features/shipper/ShipperDashboardPage';
-import { AdminDashboardPage } from '../../features/admin/AdminDashboardPage';
-import { SearchPage } from '../../features/search/SearchPage';
+
+// Lazy-loaded heavy routes
+const ShortsFeedPage = lazy(() => import('../../features/shorts/ShortsFeedPage').then((m) => ({ default: m.ShortsFeedPage })));
+const ChatPage = lazy(() => import('../../features/chat/ChatPage').then((m) => ({ default: m.ChatPage })));
+const AssistantPage = lazy(() => import('../../features/chatbot/AssistantPage').then((m) => ({ default: m.AssistantPage })));
+const ProfilePage = lazy(() => import('../../features/profile/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+const ShopOwnerDashboardPage = lazy(() => import('../../features/shop-owner/ShopOwnerDashboardPage').then((m) => ({ default: m.ShopOwnerDashboardPage })));
+const ShipperDashboardPage = lazy(() => import('../../features/shipper/ShipperDashboardPage').then((m) => ({ default: m.ShipperDashboardPage })));
+const AdminDashboardPage = lazy(() => import('../../features/admin/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })));
+const SearchPage = lazy(() => import('../../features/search/SearchPage').then((m) => ({ default: m.SearchPage })));
 
 export const AppRouter: React.FC = () => {
   return (
-    <Routes>
+    <Suspense fallback={<LoadingState />}>
+      <Routes>
       {/* Public Auth Routes */}
       <Route path="/login" element={<LoginPage />} />
       <Route path="/register" element={<RegisterPage />} />
@@ -56,7 +60,7 @@ export const AppRouter: React.FC = () => {
             <Route path="/shop-owner" element={<ShopOwnerDashboardPage />} />
           </Route>
 
-          <Route element={<RoleRoute allowedRoles={['Shipper', 'Admin']} />}>
+          <Route element={<RoleRoute allowedRoles={['Shipper']} />}>
             <Route path="/shipper" element={<ShipperDashboardPage />} />
           </Route>
 
@@ -69,5 +73,6 @@ export const AppRouter: React.FC = () => {
       {/* Catch-all route */}
       <Route path="*" element={<Navigate to="/feed" replace />} />
     </Routes>
+    </Suspense>
   );
 };

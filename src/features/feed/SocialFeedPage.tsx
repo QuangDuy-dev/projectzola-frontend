@@ -4,7 +4,6 @@ import { Flame, Image as ImageIcon, PlusCircle } from 'lucide-react';
 import { useSocialFeed } from '../../hooks/useFeed';
 import { useAuth } from '../../hooks/useAuth';
 import { Button } from '../../components/ui/Button';
-import { Card } from '../../components/ui/Card';
 import { UserAvatar } from '../../components/common/UserAvatar';
 import { PostCard } from './PostCard';
 import { CreatePostModal } from './CreatePostModal';
@@ -31,17 +30,18 @@ export const SocialFeedPage: React.FC = () => {
 
   return (
     <div style={{ maxWidth: '680px', margin: '0 auto', width: '100%', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
-      {/* Social Post Creator Card (Modern Social Network Style) */}
-      <Card
+      {/* Soft UI Post Creator Card */}
+      <div
         style={{
-          padding: '1.125rem 1.25rem',
+          padding: '1.25rem',
           display: 'flex',
           flexDirection: 'column',
-          gap: '0.875rem',
-          borderRadius: 'var(--radius-xl)',
-          backgroundColor: 'var(--color-surface)',
-          border: '1px solid rgba(226, 232, 240, 0.75)',
-          boxShadow: 'var(--shadow-card)',
+          gap: '0.95rem',
+          borderRadius: '18px',
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+          border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+          boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.03))',
+          transition: 'transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
@@ -50,8 +50,7 @@ export const SocialFeedPage: React.FC = () => {
               borderRadius: '50%',
               flexShrink: 0,
               padding: '2px',
-              background: 'var(--color-primary-gradient)',
-              boxShadow: '0 2px 8px rgba(255, 90, 0, 0.2)',
+              border: '2px solid var(--accent-primary, #141B29)',
             }}
           >
             <UserAvatar
@@ -65,30 +64,28 @@ export const SocialFeedPage: React.FC = () => {
             onClick={() => setIsCreateModalOpen(true)}
             style={{
               flex: 1,
-              backgroundColor: 'var(--color-background)',
-              border: '1px solid var(--color-border-strong)',
-              borderRadius: 'var(--radius-full)',
-              padding: '0.7rem 1.125rem',
+              backgroundColor: 'var(--bg-surface-alt, var(--color-background, #F2F3F0))',
+              border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+              borderRadius: '999px',
+              padding: '0.7rem 1.15rem',
               fontSize: '0.9rem',
-              color: 'var(--color-text-muted)',
+              color: 'var(--text-muted, var(--color-text-muted, #6B7280))',
               cursor: 'pointer',
               userSelect: 'none',
-              transition: 'all var(--dur-feedback) var(--ease-out)',
+              transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = 'var(--color-surface-hover)';
-              e.currentTarget.style.borderColor = 'var(--color-primary)';
+              e.currentTarget.style.borderColor = 'var(--accent-primary, #141B29)';
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'var(--color-background)';
-              e.currentTarget.style.borderColor = 'var(--color-border-strong)';
+              e.currentTarget.style.borderColor = 'var(--border-subtle, var(--color-border-strong, #DCDFD9))';
             }}
           >
             <span>{user?.displayName ? `${user.displayName} ơi, bạn muốn chia sẻ điều gì hôm nay?` : 'Bạn muốn chia sẻ điều gì hôm nay?'}</span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 600 }}>Tạo bài</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-primary, #111827)', fontWeight: 700 }}>Tạo bài</span>
           </div>
         </div>
 
@@ -98,7 +95,7 @@ export const SocialFeedPage: React.FC = () => {
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            borderTop: '1px solid rgba(226, 232, 240, 0.6)',
+            borderTop: '1px solid var(--border-subtle, #DCDFD9)',
             paddingTop: '0.75rem',
             flexWrap: 'wrap',
             gap: '0.5rem',
@@ -110,17 +107,18 @@ export const SocialFeedPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: 'var(--tint-media-bg)',
-              color: 'var(--tint-media-text)',
+              backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+              color: 'var(--text-primary, #111827)',
               fontSize: '0.8125rem',
               fontWeight: 600,
-              padding: '0.4rem 0.75rem',
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid rgba(2, 132, 199, 0.15)',
-              transition: 'all var(--dur-feedback) var(--ease-out)',
+              padding: '0.45rem 0.875rem',
+              borderRadius: '999px',
+              border: '1px solid var(--border-subtle, #DCDFD9)',
+              cursor: 'pointer',
+              transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            <ImageIcon size={16} />
+            <ImageIcon size={15} />
             <span>Ảnh / Video</span>
           </button>
 
@@ -130,26 +128,27 @@ export const SocialFeedPage: React.FC = () => {
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              backgroundColor: 'var(--tint-deal-bg)',
-              color: 'var(--tint-deal-text)',
+              backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+              color: 'var(--text-primary, #111827)',
               fontSize: '0.8125rem',
               fontWeight: 600,
-              padding: '0.4rem 0.75rem',
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid rgba(255, 90, 0, 0.15)',
-              transition: 'all var(--dur-feedback) var(--ease-out)',
+              padding: '0.45rem 0.875rem',
+              borderRadius: '999px',
+              border: '1px solid var(--border-subtle, #DCDFD9)',
+              cursor: 'pointer',
+              transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            <Flame size={16} />
+            <Flame size={15} />
             <span>Gợi ý Deal Mall</span>
           </button>
 
-          <Button variant="primary" size="sm" onClick={() => setIsCreateModalOpen(true)}>
-            <PlusCircle size={16} />
+          <Button variant="primary" size="sm" onClick={() => setIsCreateModalOpen(true)} style={{ borderRadius: '999px' }}>
+            <PlusCircle size={15} />
             <span>Đăng bài viết</span>
           </Button>
         </div>
-      </Card>
+      </div>
 
       {/* Feed Content */}
       {isLoading && <LoadingState message="Đang tải bảng tin mạng xã hội..." />}

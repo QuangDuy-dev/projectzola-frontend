@@ -29,3 +29,4 @@ dist-ssr
 *.sln
 *.sw?
 preview-styles.html
+.agents/

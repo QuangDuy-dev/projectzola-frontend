@@ -682,9 +682,10 @@ export const ChatPage: React.FC = () => {
       style={{
         display: 'flex',
         height: 'calc(100vh - var(--header-height) - 3rem)',
-        backgroundColor: 'var(--color-surface)',
-        borderRadius: 'var(--radius-xl)',
-        border: '1px solid var(--color-border)',
+        backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+        borderRadius: '20px',
+        border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+        boxShadow: 'var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05))',
         overflow: 'hidden',
       }}
     >
@@ -692,22 +693,22 @@ export const ChatPage: React.FC = () => {
       <div
         style={{
           width: isMobile ? '100%' : '320px',
-          borderRight: isMobile ? 'none' : '1px solid var(--color-border)',
+          borderRight: isMobile ? 'none' : '1px solid var(--border-subtle, #DCDFD9)',
           display: isMobile && selectedConvId ? 'none' : 'flex',
           flexDirection: 'column',
-          backgroundColor: 'var(--color-surface)',
+          backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
         }}
       >
         <div
           style={{
-            padding: '1rem',
-            borderBottom: '1px solid var(--color-border)',
+            padding: '1rem 1.125rem',
+            borderBottom: '1px solid var(--border-subtle, #DCDFD9)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
           }}
         >
-          <h3 style={{ fontSize: '1.125rem', fontWeight: 700 }}>Trò chuyện</h3>
+          <h3 style={{ fontSize: '1.125rem', fontWeight: 700, margin: 0 }}>Trò chuyện</h3>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.375rem' }}>
             <Button
               variant="outline"
@@ -764,10 +765,12 @@ export const ChatPage: React.FC = () => {
                     alignItems: 'center',
                     gap: '0.75rem',
                     padding: '0.75rem 1rem',
+                    margin: '0.15rem 0.5rem',
+                    borderRadius: '14px',
                     cursor: 'pointer',
-                    backgroundColor: isSelected ? 'var(--color-primary-light)' : 'transparent',
-                    borderBottom: '1px solid var(--color-border-subtle)',
-                    transition: 'background-color 0.1s ease',
+                    backgroundColor: isSelected ? 'var(--bg-surface-alt, #F2F3F0)' : 'transparent',
+                    border: isSelected ? '1px solid var(--border-subtle, #DCDFD9)' : '1px solid transparent',
+                    transition: 'all 180ms cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
                 >
                   <div style={{ position: 'relative' }}>
@@ -836,7 +839,7 @@ export const ChatPage: React.FC = () => {
           flex: 1,
           display: isMobile && !selectedConvId ? 'none' : 'flex',
           flexDirection: 'column',
-          backgroundColor: 'var(--color-background)',
+          backgroundColor: 'var(--bg-surface-alt, var(--color-background, #F2F3F0))',
           position: 'relative',
         }}
       >
@@ -845,10 +848,10 @@ export const ChatPage: React.FC = () => {
             {/* Thread Header with partner identity link */}
             <div
               style={{
-                height: '60px',
+                height: '64px',
                 padding: '0 1.5rem',
-                borderBottom: '1px solid var(--color-border)',
-                backgroundColor: 'var(--color-surface)',
+                borderBottom: '1px solid var(--border-subtle, #DCDFD9)',
+                backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
@@ -1351,13 +1354,14 @@ export const ChatPage: React.FC = () => {
                       <div
                         style={{
                           maxWidth: '70%',
-                          padding: '0.625rem 0.875rem',
+                          padding: '0.675rem 0.95rem',
                           borderRadius: isMine
-                            ? 'var(--radius-lg) var(--radius-lg) 2px var(--radius-lg)'
-                            : 'var(--radius-lg) var(--radius-lg) var(--radius-lg) 2px',
-                          backgroundColor: isMine ? 'var(--color-primary)' : 'var(--color-surface)',
-                          color: isMine ? '#ffffff' : 'var(--color-text)',
-                          boxShadow: 'var(--shadow-sm)',
+                            ? '18px 18px 4px 18px'
+                            : '18px 18px 18px 4px',
+                          backgroundColor: isMine ? 'var(--accent-primary, #141B29)' : 'var(--bg-card, var(--color-surface, #FFFFFF))',
+                          color: isMine ? 'var(--accent-primary-text, #FFFFFF)' : 'var(--text-primary, #111827)',
+                          border: isMine ? 'none' : '1px solid var(--border-subtle, #DCDFD9)',
+                          boxShadow: '0 2px 8px rgba(0, 0, 0, 0.04)',
                           fontSize: '0.9375rem',
                           wordBreak: 'break-word',
                           fontStyle: msg.isDeleted ? 'italic' : 'normal',
@@ -1604,8 +1608,8 @@ export const ChatPage: React.FC = () => {
                       onSubmit={handleSendMessage}
                       style={{
                         padding: '0.75rem 1rem',
-                        backgroundColor: 'var(--color-surface)',
-                        borderTop: '1px solid var(--color-border)',
+                        backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+                        borderTop: '1px solid var(--border-subtle, #DCDFD9)',
                         display: 'flex',
                         gap: '0.5rem',
                         alignItems: 'center',
@@ -1731,13 +1735,13 @@ export const ChatPage: React.FC = () => {
                         }
                         style={{
                           flex: 1,
-                          padding: '0.625rem 1rem',
-                          borderRadius: 'var(--radius-full)',
-                          border: '1px solid var(--color-border)',
+                          padding: '0.625rem 1.05rem',
+                          borderRadius: '999px',
+                          border: '1px solid var(--border-subtle, #DCDFD9)',
                           outline: 'none',
                           fontSize: '0.9375rem',
-                          backgroundColor: 'var(--color-background)',
-                          color: 'var(--color-text)',
+                          backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                          color: 'var(--text-primary, #111827)',
                         }}
                       />
                       <Button

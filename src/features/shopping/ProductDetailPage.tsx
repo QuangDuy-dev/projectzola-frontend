@@ -21,6 +21,13 @@ interface ProductReview {
   createdAt: string;
 }
 
+const softCardStyle: React.CSSProperties = {
+  backgroundColor: 'var(--bg-card, var(--color-surface, #FFFFFF))',
+  border: '1px solid var(--border-subtle, var(--color-border-strong, #DCDFD9))',
+  borderRadius: '18px',
+  boxShadow: 'var(--shadow-soft, var(--shadow-card, 0 6px 20px rgba(0, 0, 0, 0.05), 0 1px 4px rgba(0, 0, 0, 0.03)))',
+};
+
 function loadProductReviews(productId: string): ProductReview[] {
   const defaultReviews: ProductReview[] = [
     {
@@ -60,6 +67,7 @@ export const ProductDetailPage: React.FC = () => {
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [isBuyingNow, setIsBuyingNow] = useState(false);
   const [isStartingChat, setIsStartingChat] = useState(false);
+  const [cartToast, setCartToast] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [reviews, setReviews] = useState<ProductReview[]>(() => (id ? loadProductReviews(id) : []));
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState('');
@@ -70,9 +78,10 @@ export const ProductDetailPage: React.FC = () => {
   const handleAddToCart = async () => {
     try {
       await addItem({ productId: product.id, quantity });
-      alert(`Đã thêm ${quantity} sản phẩm vào giỏ hàng!`);
+      setCartToast({ type: 'success', text: `Đã thêm ${quantity} sản phẩm vào giỏ hàng!` });
+      window.setTimeout(() => setCartToast(null), 3500);
     } catch (err: any) {
-      alert(err.message || 'Lỗi thêm vào giỏ hàng.');
+      setCartToast({ type: 'error', text: err.message || 'Lỗi thêm vào giỏ hàng.' });
     }
   };
 
@@ -138,42 +147,57 @@ export const ProductDetailPage: React.FC = () => {
   const isOwnShop = !!currentUser && !!product.shopOwnerId && currentUser.id.toLowerCase() === product.shopOwnerId.toLowerCase();
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem', maxWidth: '1000px', margin: '0 auto' }}>
-      <Button variant="ghost" size="sm" onClick={() => navigate(-1)} style={{ alignSelf: 'flex-start' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '1080px', margin: '0 auto' }}>
+      <Button
+        variant="outline"
+        size="sm"
+        onClick={() => navigate(-1)}
+        style={{
+          alignSelf: 'flex-start',
+          borderRadius: '9999px',
+          backgroundColor: 'var(--bg-card, #FFFFFF)',
+          borderColor: 'var(--border-subtle, #DCDFD9)',
+          color: 'var(--text-primary, #111827)',
+        }}
+      >
         <ArrowLeft size={16} /> Quay lại
       </Button>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '2rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
         {/* Left: Images Gallery */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
           <div
             style={{
-              height: '380px',
-              backgroundColor: '#f1f5f9',
-              borderRadius: 'var(--radius-xl)',
+              ...softCardStyle,
+              height: '400px',
+              backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
               overflow: 'hidden',
-              border: '1px solid var(--color-border)',
             }}
           >
-            <SafeImage src={currentImage} alt={product.name} style={{ width: '100%', height: '100%' }} />
+            <SafeImage src={currentImage} alt={product.name} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
           </div>
 
           {images.length > 1 && (
-            <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto' }}>
+            <div style={{ display: 'flex', gap: '0.6rem', overflowX: 'auto', paddingBottom: '0.2rem' }}>
               {images.map((img, idx) => (
                 <div
                   key={img.id}
                   onClick={() => setSelectedImageIndex(idx)}
                   style={{
-                    width: '64px',
-                    height: '64px',
-                    borderRadius: 'var(--radius-md)',
+                    width: '68px',
+                    height: '68px',
+                    borderRadius: '14px',
                     overflow: 'hidden',
                     cursor: 'pointer',
-                    border: `2px solid ${selectedImageIndex === idx ? 'var(--color-primary)' : 'var(--color-border)'}`,
+                    flexShrink: 0,
+                    backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                    border: selectedImageIndex === idx
+                      ? '2px solid var(--accent-primary, #141B29)'
+                      : '1px solid var(--border-subtle, #DCDFD9)',
+                    transition: 'border-color 180ms cubic-bezier(0.22, 1, 0.36, 1)',
                   }}
                 >
-                  <SafeImage src={img.url} alt="thumbnail" style={{ width: '100%', height: '100%' }} />
+                  <SafeImage src={img.url} alt="thumbnail" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                 </div>
               ))}
             </div>
@@ -181,49 +205,69 @@ export const ProductDetailPage: React.FC = () => {
         </div>
 
         {/* Right: Product Details & Purchase Form */}
-        <Card style={{ padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <Card style={{ ...softCardStyle, padding: '1.75rem', display: 'flex', flexDirection: 'column', gap: '1.15rem' }}>
           <div>
-            <span
-              onClick={() => navigate(`/shops/${product.shopId}`)}
-              style={{
-                fontSize: '0.875rem',
-                color: 'var(--color-primary)',
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '0.375rem',
-                cursor: 'pointer',
-                marginBottom: '0.5rem',
-              }}
-            >
-              <Store size={16} /> Cửa hàng: {product.shopName}
-            </span>
-            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--color-text)' }}>{product.name}</h1>
-            {product.categoryName && (
-              <span style={{ fontSize: '0.8125rem', color: 'var(--color-text-muted)' }}>
-                Danh mục: {product.categoryName}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.65rem' }}>
+              <span
+                onClick={() => navigate(`/shops/${product.shopId}`)}
+                style={{
+                  fontSize: '0.8rem',
+                  color: 'var(--text-primary, #111827)',
+                  backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                  border: '1px solid var(--border-subtle, #DCDFD9)',
+                  padding: '0.28rem 0.75rem',
+                  borderRadius: '9999px',
+                  fontWeight: 600,
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '0.35rem',
+                  cursor: 'pointer',
+                }}
+              >
+                <Store size={14} /> {product.shopName}
               </span>
-            )}
+              {product.categoryName && (
+                <span
+                  style={{
+                    fontSize: '0.75rem',
+                    color: 'var(--text-muted, #6B7280)',
+                    backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                    padding: '0.28rem 0.7rem',
+                    borderRadius: '9999px',
+                    fontWeight: 500,
+                  }}
+                >
+                  {product.categoryName}
+                </span>
+              )}
+            </div>
+
+            <h1 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary, #111827)', letterSpacing: '-0.02em', lineHeight: 1.3 }}>
+              {product.name}
+            </h1>
           </div>
 
           <div
             style={{
-              fontSize: '1.875rem',
-              fontWeight: 800,
-              color: 'var(--color-primary)',
-              backgroundColor: 'var(--color-primary-light)',
-              padding: '0.75rem 1rem',
-              borderRadius: 'var(--radius-lg)',
+              fontSize: '1.85rem',
+              fontWeight: 700,
+              color: 'var(--text-primary, #111827)',
+              backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+              border: '1px solid var(--border-subtle, #DCDFD9)',
+              padding: '0.85rem 1.15rem',
+              borderRadius: '14px',
+              fontVariantNumeric: 'tabular-nums',
+              letterSpacing: '-0.02em',
             }}
           >
             {formatCurrencyVnd(product.price)}
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--text-muted, #6B7280)', fontSize: '0.875rem' }}>
             <Package size={16} />
             <span>
               Tình trạng tồn kho:{' '}
-              <strong style={{ color: product.stock > 0 ? 'var(--color-success)' : 'var(--color-danger)' }}>
+              <strong style={{ color: product.stock > 0 ? 'var(--color-success, #16A34A)' : 'var(--color-danger, #DC2626)' }}>
                 {product.stock > 0 ? `Còn ${product.stock} sản phẩm` : 'Đã hết hàng'}
               </strong>
             </span>
@@ -231,35 +275,78 @@ export const ProductDetailPage: React.FC = () => {
 
           {product.description && (
             <div>
-              <h4 style={{ fontSize: '0.9375rem', fontWeight: 600, marginBottom: '0.25rem' }}>Mô tả sản phẩm:</h4>
-              <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', whiteSpace: 'pre-line' }}>
+              <h4 style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--text-primary, #111827)', marginBottom: '0.35rem' }}>
+                Mô tả sản phẩm
+              </h4>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-muted, #6B7280)', whiteSpace: 'pre-line', lineHeight: 1.6 }}>
                 {product.description}
               </p>
             </div>
           )}
 
           {/* Quantity selector & Add to Cart */}
-          <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '1rem', paddingTop: '1rem', borderTop: '1px solid var(--color-border)' }}>
+          <div
+            style={{
+              marginTop: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '1rem',
+              paddingTop: '1rem',
+              borderTop: '1px solid var(--border-subtle, #DCDFD9)',
+            }}
+          >
             <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>Số lượng:</span>
-              <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)' }}>
+              <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary, #111827)' }}>Số lượng:</span>
+              <div
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  border: '1px solid var(--border-subtle, #DCDFD9)',
+                  backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                  borderRadius: '9999px',
+                  padding: '0.15rem',
+                }}
+              >
                 <button
+                  type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                   disabled={quantity <= 1}
-                  style={{ padding: '0.375rem 0.75rem', fontSize: '1rem', fontWeight: 600 }}
+                  style={{ width: '32px', height: '32px', borderRadius: '9999px', fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary, #111827)' }}
                 >
                   -
                 </button>
-                <span style={{ minWidth: '40px', textAlign: 'center', fontSize: '0.9375rem', fontWeight: 600 }}>{quantity}</span>
+                <span style={{ minWidth: '38px', textAlign: 'center', fontSize: '0.9375rem', fontWeight: 700, color: 'var(--text-primary, #111827)' }}>
+                  {quantity}
+                </span>
                 <button
+                  type="button"
                   onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}
                   disabled={quantity >= product.stock}
-                  style={{ padding: '0.375rem 0.75rem', fontSize: '1rem', fontWeight: 600 }}
+                  style={{ width: '32px', height: '32px', borderRadius: '9999px', fontSize: '1rem', fontWeight: 600, color: 'var(--text-primary, #111827)' }}
                 >
                   +
                 </button>
               </div>
             </div>
+
+            {cartToast && (
+              <div
+                role="status"
+                className="modal-spring-enter"
+                style={{
+                  padding: '0.65rem 0.9rem',
+                  borderRadius: '12px',
+                  fontSize: '0.85rem',
+                  fontWeight: 600,
+                  backgroundColor: cartToast.type === 'success' ? 'var(--color-success-bg)' : 'var(--color-danger-bg)',
+                  color: cartToast.type === 'success' ? 'var(--color-success)' : 'var(--color-danger)',
+                  border: `1px solid ${cartToast.type === 'success' ? 'var(--color-success-border)' : 'var(--color-danger-border)'}`,
+                  marginBottom: '0.65rem',
+                }}
+              >
+                {cartToast.text}
+              </div>
+            )}
 
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.65rem' }}>
               <Button
@@ -268,7 +355,13 @@ export const ProductDetailPage: React.FC = () => {
                 disabled={product.stock <= 0 || isAddingItem || isBuyingNow}
                 isLoading={isAddingItem}
                 onClick={handleAddToCart}
-                style={{ flex: '1 1 160px' }}
+                style={{
+                  flex: '1 1 160px',
+                  borderRadius: '9999px',
+                  backgroundColor: 'var(--bg-card, #FFFFFF)',
+                  borderColor: 'var(--border-subtle, #DCDFD9)',
+                  color: 'var(--text-primary, #111827)',
+                }}
               >
                 <ShoppingCart size={18} />
                 Thêm vào giỏ
@@ -279,18 +372,30 @@ export const ProductDetailPage: React.FC = () => {
                 disabled={product.stock <= 0 || isAddingItem || isBuyingNow}
                 isLoading={isBuyingNow}
                 onClick={handleBuyNow}
-                style={{ flex: '1 1 160px' }}
+                style={{
+                  flex: '1 1 160px',
+                  borderRadius: '9999px',
+                  background: 'var(--accent-primary, #141B29)',
+                  color: 'var(--accent-primary-text, #FFFFFF)',
+                  boxShadow: 'none',
+                }}
               >
                 <ShoppingBag size={18} />
                 Mua ngay
               </Button>
               {!isOwnShop && (
                 <Button
-                  variant="secondary"
+                  variant="outline"
                   size="lg"
                   isLoading={isStartingChat}
                   onClick={handleChatWithShop}
-                  style={{ flex: '1 1 150px' }}
+                  style={{
+                    flex: '1 1 150px',
+                    borderRadius: '9999px',
+                    backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+                    borderColor: 'var(--border-subtle, #DCDFD9)',
+                    color: 'var(--text-primary, #111827)',
+                  }}
                 >
                   <MessageSquare size={18} />
                   Chat với Shop
@@ -302,20 +407,43 @@ export const ProductDetailPage: React.FC = () => {
       </div>
 
       {/* Reviews & Ratings Section */}
-      <Card style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+      <Card style={{ ...softCardStyle, padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem' }}>
-          <h3 style={{ fontSize: '1.2rem', fontWeight: 700, margin: 0 }}>
+          <h3 style={{ fontSize: '1.15rem', fontWeight: 700, margin: 0, color: 'var(--text-primary, #111827)' }}>
             Đánh giá & Nhận xét ({reviews.length})
           </h3>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, color: '#f59e0b' }}>
-            <Star size={18} fill="#f59e0b" color="#f59e0b" />
-            <span style={{ fontSize: '1.05rem' }}>{avgRating} / 5.0</span>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.4rem',
+              fontWeight: 700,
+              color: '#D97706',
+              backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+              padding: '0.35rem 0.85rem',
+              borderRadius: '9999px',
+              border: '1px solid var(--border-subtle, #DCDFD9)',
+            }}
+          >
+            <Star size={16} fill="#F59E0B" color="#F59E0B" />
+            <span style={{ fontSize: '0.95rem' }}>{avgRating} / 5.0</span>
           </div>
         </div>
 
-        <form onSubmit={handleAddReview} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1rem', backgroundColor: 'var(--color-surface-hover)', borderRadius: 'var(--radius-lg)' }}>
+        <form
+          onSubmit={handleAddReview}
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.75rem',
+            padding: '1rem',
+            backgroundColor: 'var(--bg-surface-alt, #F2F3F0)',
+            border: '1px solid var(--border-subtle, #DCDFD9)',
+            borderRadius: '14px',
+          }}
+        >
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-            <span style={{ fontSize: '0.875rem', fontWeight: 600 }}>Chọn số sao:</span>
+            <span style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--text-primary, #111827)' }}>Chọn số sao:</span>
             <div style={{ display: 'flex', gap: '0.25rem' }}>
               {[1, 2, 3, 4, 5].map((star) => (
                 <button
@@ -327,8 +455,8 @@ export const ProductDetailPage: React.FC = () => {
                 >
                   <Star
                     size={20}
-                    fill={star <= reviewRating ? '#f59e0b' : 'transparent'}
-                    color={star <= reviewRating ? '#f59e0b' : '#94a3b8'}
+                    fill={star <= reviewRating ? '#F59E0B' : 'transparent'}
+                    color={star <= reviewRating ? '#F59E0B' : '#9CA3AF'}
                   />
                 </button>
               ))}
@@ -342,29 +470,41 @@ export const ProductDetailPage: React.FC = () => {
             required
           />
           <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
-            <Button type="submit" variant="primary" size="sm">
+            <Button
+              type="submit"
+              variant="primary"
+              size="sm"
+              style={{
+                borderRadius: '9999px',
+                background: 'var(--accent-primary, #141B29)',
+                color: 'var(--accent-primary-text, #FFFFFF)',
+                boxShadow: 'none',
+              }}
+            >
               Gửi đánh giá
             </Button>
           </div>
         </form>
 
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {reviews.map((rev) => (
             <div
               key={rev.id}
               style={{
-                padding: '0.9rem 1rem',
-                borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
-                backgroundColor: 'var(--color-surface)',
+                padding: '0.95rem 1.1rem',
+                borderRadius: '14px',
+                border: '1px solid var(--border-subtle, #DCDFD9)',
+                backgroundColor: 'var(--bg-card-soft, var(--bg-card, #FAFBF9))',
                 display: 'flex',
                 flexDirection: 'column',
                 gap: '0.35rem',
               }}
             >
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
-                <span style={{ fontWeight: 700, fontSize: '0.9rem' }}>{rev.authorName}</span>
-                <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>
+                <span style={{ fontWeight: 700, fontSize: '0.9rem', color: 'var(--text-primary, #111827)' }}>
+                  {rev.authorName}
+                </span>
+                <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #6B7280)' }}>
                   {formatRelativeTime(rev.createdAt)}
                 </span>
               </div>
@@ -373,12 +513,12 @@ export const ProductDetailPage: React.FC = () => {
                   <Star
                     key={star}
                     size={14}
-                    fill={star <= rev.rating ? '#f59e0b' : 'transparent'}
-                    color={star <= rev.rating ? '#f59e0b' : '#cbd5e1'}
+                    fill={star <= rev.rating ? '#F59E0B' : 'transparent'}
+                    color={star <= rev.rating ? '#F59E0B' : '#9CA3AF'}
                   />
                 ))}
               </div>
-              <p style={{ fontSize: '0.875rem', color: 'var(--color-text)', marginTop: '0.15rem' }}>
+              <p style={{ fontSize: '0.875rem', color: 'var(--text-primary, #111827)', marginTop: '0.15rem', lineHeight: 1.5 }}>
                 {rev.comment}
               </p>
             </div>

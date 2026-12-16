@@ -1,11 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Mail, ShieldCheck, UserPlus } from 'lucide-react';
+import { Mail, Moon, ShieldCheck, Sun, UserPlus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { authService } from '../../services/api/services';
 import { Button } from '../../components/ui/Button';
 import { Input } from '../../components/ui/Input';
 import { Card } from '../../components/ui/Card';
+
+type ThemeMode = 'light' | 'dark';
+
+function readTheme(): ThemeMode {
+  try {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'dark' || attr === 'light') return attr;
+    const saved = localStorage.getItem('zola-theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
+  } catch {
+    // ignore
+  }
+  return 'light';
+}
 
 export const RegisterPage: React.FC = () => {
   const { register, isRegistering, registerError } = useAuth();
@@ -14,6 +29,7 @@ export const RegisterPage: React.FC = () => {
   const [displayName, setDisplayName] = useState('');
   const [password, setPassword] = useState('');
   const [otpCode, setOtpCode] = useState('');
+  const [theme, setTheme] = useState<ThemeMode>(readTheme);
 
   const [sendingOtp, setSendingOtp] = useState(false);
   const [otpSent, setOtpSent] = useState(false);
@@ -21,6 +37,19 @@ export const RegisterPage: React.FC = () => {
   const [otpSuccessMsg, setOtpSuccessMsg] = useState<string | null>(null);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
   const [resendCooldown, setResendCooldown] = useState(0);
+
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute('content', next);
+    try {
+      localStorage.setItem('zola-theme', next);
+    } catch {
+      // ignore
+    }
+  };
 
   useEffect(() => {
     if (resendCooldown <= 0) return;
@@ -102,31 +131,70 @@ export const RegisterPage: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1rem',
-        backgroundColor: 'var(--color-background)',
+        padding: '1.5rem',
+        backgroundColor: 'var(--bg-canvas)',
+        position: 'relative',
       }}
     >
-      <Card style={{ width: '100%', maxWidth: '460px', padding: '2rem' }}>
-        <div style={{ textAlign: 'center', marginBottom: '1.75rem' }}>
+      {/* Top-right Light/Dark Theme Toggle */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+        title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}
+        className="spring-transition press-scale"
+        style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          width: '40px',
+          height: '40px',
+          borderRadius: '999px',
+          backgroundColor: 'var(--bg-card)',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
+          color: 'var(--text-primary)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 20,
+        }}
+      >
+        {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
+
+      <Card
+        className="modal-spring-enter"
+        style={{
+          width: '100%',
+          maxWidth: '520px',
+          padding: '1.65rem 1.85rem',
+          borderRadius: '22px',
+        }}
+      >
+        <div style={{ textAlign: 'center', marginBottom: '1.15rem' }}>
           <div
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'var(--color-primary)',
-              color: '#ffffff',
+              width: '44px',
+              height: '44px',
+              borderRadius: '14px',
+              backgroundColor: 'var(--accent-primary)',
+              color: 'var(--accent-primary-text)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              fontSize: '1.5rem',
-              marginBottom: '0.75rem',
+              fontSize: '1.3rem',
+              marginBottom: '0.6rem',
+              boxShadow: 'var(--shadow-soft)',
             }}
           >
             Z
           </div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Tạo tài khoản mới</h2>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
+          <h2 style={{ fontSize: '1.35rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+            Tạo tài khoản mới
+          </h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.825rem', marginTop: '0.2rem' }}>
             Xác thực Gmail bằng OTP để tham gia cộng đồng Zola.vn
           </p>
         </div>
@@ -136,6 +204,7 @@ export const RegisterPage: React.FC = () => {
             style={{
               padding: '0.75rem 1rem',
               backgroundColor: 'var(--color-danger-bg)',
+              border: '1px solid var(--color-danger-border)',
               color: 'var(--color-danger)',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.875rem',
@@ -150,9 +219,9 @@ export const RegisterPage: React.FC = () => {
           <div
             style={{
               padding: '0.75rem 1rem',
-              backgroundColor: 'rgba(16, 185, 129, 0.1)',
+              backgroundColor: 'var(--color-success-bg)',
               color: 'var(--color-success)',
-              border: '1px solid rgba(16, 185, 129, 0.25)',
+              border: '1px solid var(--color-success-border)',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.8125rem',
               marginBottom: '1rem',
@@ -166,9 +235,9 @@ export const RegisterPage: React.FC = () => {
           <div
             style={{
               padding: '0.65rem 0.85rem',
-              backgroundColor: 'rgba(245, 158, 11, 0.12)',
-              border: '1px solid rgba(245, 158, 11, 0.35)',
-              color: '#b45309',
+              backgroundColor: 'var(--color-warning-bg)',
+              border: '1px solid var(--color-warning-border)',
+              color: 'var(--color-warning)',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.8125rem',
               marginBottom: '1rem',
@@ -179,20 +248,28 @@ export const RegisterPage: React.FC = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <Input
-            label="Tên đăng nhập"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Ví dụ: nguyen.van_a"
-            helperText="Chỉ dùng chữ cái không dấu, số, dấu chấm (.), gạch dưới (_), không khoảng trắng"
-            required
-          />
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+            <Input
+              label="Tên đăng nhập"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Ví dụ: nguyen.van_a"
+              required
+            />
+            <Input
+              label="Tên hiển thị"
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              placeholder="Họ và tên của bạn"
+              required
+            />
+          </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
             <label
               htmlFor="register-email"
-              style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--color-text)' }}
+              style={{ fontSize: '0.8125rem', fontWeight: 600, color: 'var(--text-primary)' }}
             >
               Email (Gmail)
             </label>
@@ -234,15 +311,6 @@ export const RegisterPage: React.FC = () => {
             placeholder="Nhập 6 chữ số nhận được qua Gmail"
             inputMode="numeric"
             maxLength={6}
-            helperText="Nhấn 'Gửi mã OTP' để nhận mã xác thực qua email"
-            required
-          />
-
-          <Input
-            label="Tên hiển thị"
-            value={displayName}
-            onChange={(e) => setDisplayName(e.target.value)}
-            placeholder="Họ và tên của bạn"
             required
           />
 
@@ -253,19 +321,18 @@ export const RegisterPage: React.FC = () => {
             onChange={(e) => setPassword(e.target.value)}
             placeholder="Ít nhất 6 ký tự"
             minLength={6}
-            helperText="Mật khẩu phải có từ 6 ký tự trở lên"
             required
           />
 
-          <Button type="submit" variant="primary" size="lg" isLoading={isRegistering} style={{ marginTop: '0.5rem' }}>
+          <Button type="submit" variant="primary" size="lg" isLoading={isRegistering} style={{ marginTop: '0.35rem', width: '100%' }}>
             {otpSent ? <ShieldCheck size={18} /> : <UserPlus size={18} />}
             Đăng ký tài khoản
           </Button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
+        <div style={{ textAlign: 'center', marginTop: '1rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
           Đã có tài khoản?{' '}
-          <Link to="/login" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
+          <Link to="/login" style={{ color: 'var(--text-primary)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '3px' }}>
             Đăng nhập
           </Link>
         </div>

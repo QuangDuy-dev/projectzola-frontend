@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, KeyRound, Lock, Mail } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, KeyRound, Lock, Mail, Moon, Sun } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { authService } from '../../services/api/services';
 import { Button } from '../../components/ui/Button';
@@ -8,10 +8,39 @@ import { Input } from '../../components/ui/Input';
 import { Card } from '../../components/ui/Card';
 import { Modal } from '../../components/ui/Modal';
 
+type ThemeMode = 'light' | 'dark';
+
+function readTheme(): ThemeMode {
+  try {
+    const attr = document.documentElement.getAttribute('data-theme');
+    if (attr === 'dark' || attr === 'light') return attr;
+    const saved = localStorage.getItem('zola-theme');
+    if (saved === 'dark' || saved === 'light') return saved;
+    if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) return 'dark';
+  } catch {
+    // ignore
+  }
+  return 'light';
+}
+
 export const LoginPage: React.FC = () => {
   const { login, isLoggingIn, loginError } = useAuth();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [theme, setTheme] = useState<ThemeMode>(readTheme);
+
+  const toggleTheme = () => {
+    const next: ThemeMode = theme === 'dark' ? 'light' : 'dark';
+    setTheme(next);
+    document.documentElement.setAttribute('data-theme', next);
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute('content', next);
+    try {
+      localStorage.setItem('zola-theme', next);
+    } catch {
+      // ignore
+    }
+  };
 
   // Forgot Password Modal State
   const [isForgotOpen, setIsForgotOpen] = useState(false);
@@ -120,31 +149,70 @@ export const LoginPage: React.FC = () => {
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
-        padding: '1rem',
-        backgroundColor: 'var(--color-background)',
+        padding: '1.5rem',
+        backgroundColor: 'var(--bg-canvas)',
+        position: 'relative',
       }}
     >
-      <Card style={{ width: '100%', maxWidth: '440px', padding: '2rem' }}>
+      {/* Top-right Light/Dark Theme Toggle */}
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={theme === 'dark' ? 'Chuyển sang giao diện sáng' : 'Chuyển sang giao diện tối'}
+        title={theme === 'dark' ? 'Giao diện sáng' : 'Giao diện tối'}
+        className="spring-transition press-scale"
+        style={{
+          position: 'fixed',
+          top: '20px',
+          right: '20px',
+          width: '40px',
+          height: '40px',
+          borderRadius: '999px',
+          backgroundColor: 'var(--bg-card)',
+          border: '1px solid var(--border-subtle)',
+          boxShadow: 'var(--shadow-soft)',
+          color: 'var(--text-primary)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          zIndex: 20,
+        }}
+      >
+        {theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
+      </button>
+
+      <Card
+        className="modal-spring-enter"
+        style={{
+          width: '100%',
+          maxWidth: '430px',
+          padding: '2.25rem 2rem',
+          borderRadius: '22px',
+        }}
+      >
         <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
           <div
             style={{
-              width: '48px',
-              height: '48px',
-              borderRadius: 'var(--radius-lg)',
-              backgroundColor: 'var(--color-primary)',
-              color: '#ffffff',
+              width: '50px',
+              height: '50px',
+              borderRadius: '16px',
+              backgroundColor: 'var(--accent-primary)',
+              color: 'var(--accent-primary-text)',
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
               fontWeight: 700,
-              fontSize: '1.5rem',
-              marginBottom: '0.75rem',
+              fontSize: '1.45rem',
+              marginBottom: '0.85rem',
+              boxShadow: 'var(--shadow-soft)',
             }}
           >
             Z
           </div>
-          <h2 style={{ fontSize: '1.5rem', fontWeight: 700 }}>Đăng nhập Zola.vn</h2>
-          <p style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', marginTop: '0.25rem' }}>
+          <h2 style={{ fontSize: '1.5rem', fontWeight: 700, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+            Đăng nhập Zola.vn
+          </h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '0.875rem', marginTop: '0.3rem' }}>
             Nền tảng mạng xã hội và thương mại điện tử
           </p>
         </div>
@@ -154,6 +222,7 @@ export const LoginPage: React.FC = () => {
             style={{
               padding: '0.75rem 1rem',
               backgroundColor: 'var(--color-danger-bg)',
+              border: '1px solid var(--color-danger-border)',
               color: 'var(--color-danger)',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.875rem',
@@ -199,7 +268,7 @@ export const LoginPage: React.FC = () => {
                   background: 'none',
                   border: 'none',
                   padding: 0,
-                  color: 'var(--color-primary)',
+                  color: 'var(--text-primary)',
                   fontSize: '0.8125rem',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -210,15 +279,15 @@ export const LoginPage: React.FC = () => {
             </div>
           </div>
 
-          <Button type="submit" variant="primary" size="lg" isLoading={isLoggingIn} style={{ marginTop: '0.25rem' }}>
-            <Lock size={18} />
+          <Button type="submit" variant="primary" size="lg" isLoading={isLoggingIn} style={{ marginTop: '0.25rem', width: '100%' }}>
+            <Lock size={17} />
             Đăng nhập
           </Button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
+        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.875rem', color: 'var(--text-muted)' }}>
           Chưa có tài khoản?{' '}
-          <Link to="/register" style={{ color: 'var(--color-primary)', fontWeight: 600 }}>
+          <Link to="/register" style={{ color: 'var(--text-primary)', fontWeight: 600, textDecoration: 'underline', textUnderlineOffset: '3px' }}>
             Đăng ký ngay
           </Link>
         </div>
@@ -236,6 +305,7 @@ export const LoginPage: React.FC = () => {
             style={{
               padding: '0.75rem 1rem',
               backgroundColor: 'var(--color-danger-bg)',
+              border: '1px solid var(--color-danger-border)',
               color: 'var(--color-danger)',
               borderRadius: 'var(--radius-md)',
               fontSize: '0.8125rem',
@@ -248,7 +318,7 @@ export const LoginPage: React.FC = () => {
 
         {forgotStep === 1 && (
           <form onSubmit={handleSendForgotOtp} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-            <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', lineHeight: 1.5 }}>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)', lineHeight: 1.5 }}>
               Nhập địa chỉ Gmail đã đăng ký tài khoản. Chúng tôi sẽ gửi mã xác thực OTP gồm 6 chữ số đến hộp thư của bạn.
             </p>
             <Input
@@ -277,14 +347,14 @@ export const LoginPage: React.FC = () => {
             <div
               style={{
                 fontSize: '0.8125rem',
-                color: 'var(--color-text-muted)',
-                backgroundColor: 'var(--color-surface-hover)',
+                color: 'var(--text-muted)',
+                backgroundColor: 'var(--bg-surface-alt)',
                 padding: '0.65rem 0.85rem',
                 borderRadius: 'var(--radius-md)',
-                border: '1px solid var(--color-border)',
+                border: '1px solid var(--border-subtle)',
               }}
             >
-              Mã OTP đã được gửi đến <strong style={{ color: 'var(--color-text)' }}>{forgotEmail}</strong>.
+              Mã OTP đã được gửi đến <strong style={{ color: 'var(--text-primary)' }}>{forgotEmail}</strong>.
             </div>
 
             {devOtpHint && (
@@ -293,9 +363,9 @@ export const LoginPage: React.FC = () => {
                   fontSize: '0.8125rem',
                   padding: '0.65rem 0.85rem',
                   borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'rgba(245, 158, 11, 0.12)',
-                  border: '1px solid rgba(245, 158, 11, 0.35)',
-                  color: '#b45309',
+                  backgroundColor: 'var(--color-warning-bg)',
+                  border: '1px solid var(--color-warning-border)',
+                  color: 'var(--color-warning)',
                 }}
               >
                 <strong>Lưu ý thử nghiệm (SMTP chưa cấu hình):</strong> Mã OTP của bạn là{' '}
@@ -325,7 +395,7 @@ export const LoginPage: React.FC = () => {
                     background: 'none',
                     border: 'none',
                     padding: 0,
-                    color: 'var(--color-text-muted)',
+                    color: 'var(--text-muted)',
                     fontSize: '0.75rem',
                     display: 'inline-flex',
                     alignItems: 'center',
@@ -343,7 +413,7 @@ export const LoginPage: React.FC = () => {
                     background: 'none',
                     border: 'none',
                     padding: 0,
-                    color: resendCooldown > 0 ? 'var(--color-text-subtle)' : 'var(--color-primary)',
+                    color: resendCooldown > 0 ? 'var(--text-subtle)' : 'var(--text-primary)',
                     fontSize: '0.75rem',
                     fontWeight: 600,
                     cursor: resendCooldown > 0 ? 'not-allowed' : 'pointer',
@@ -386,9 +456,9 @@ export const LoginPage: React.FC = () => {
 
         {forgotStep === 3 && (
           <div style={{ textAlign: 'center', padding: '1rem 0', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '0.85rem' }}>
-            <CheckCircle2 size={44} color="var(--color-success)" />
-            <h4 style={{ fontSize: '1.05rem', fontWeight: 700 }}>Đặt lại mật khẩu thành công!</h4>
-            <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
+            <CheckCircle2 size={44} color="var(--accent-green)" />
+            <h4 style={{ fontSize: '1.05rem', fontWeight: 700, color: 'var(--text-primary)' }}>Đặt lại mật khẩu thành công!</h4>
+            <p style={{ fontSize: '0.875rem', color: 'var(--text-muted)' }}>
               Bạn có thể sử dụng mật khẩu mới để đăng nhập ngay bây giờ.
             </p>
             <Button variant="primary" onClick={() => setIsForgotOpen(false)} style={{ marginTop: '0.5rem' }}>

@@ -81,7 +81,15 @@ export const MainLayout: React.FC = () => {
 
   const [isMobile, setIsMobile] = useState(window.innerWidth <= 768);
   const [desktopDrawerOpen, setDesktopDrawerOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const [theme, setTheme] = useState<ThemeMode>(getInitialTheme);
+
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 12);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   // Global Search State
   const [searchQuery, setSearchQuery] = useState('');
@@ -588,11 +596,12 @@ export const MainLayout: React.FC = () => {
         style={{
           minHeight: '100vh',
           backgroundColor: 'var(--bg-canvas)',
-          padding: '20px',
+          padding: '0 20px 20px',
           display: 'flex',
           gap: '16px',
           alignItems: 'flex-start',
-          maxWidth: '100vw',
+          width: '100%',
+          boxSizing: 'border-box',
         }}
       >
         {/* ZONE 3: Top Header Bar + Main Content Area */}
@@ -600,17 +609,26 @@ export const MainLayout: React.FC = () => {
           <header
             style={{
               position: 'sticky',
-              top: '20px',
+              top: 0,
               zIndex: 90,
-              borderRadius: '18px',
-              backgroundColor: 'var(--bg-card)',
+              width: '100%',
+              boxSizing: 'border-box',
+              marginTop: isScrolled ? '0px' : '14px',
+              borderRadius: isScrolled ? '0 0 18px 18px' : '18px',
+              backgroundColor: isScrolled
+                ? 'color-mix(in srgb, var(--bg-card) 86%, transparent)'
+                : 'var(--bg-card)',
+              backdropFilter: isScrolled ? 'blur(16px) saturate(160%)' : 'none',
+              WebkitBackdropFilter: isScrolled ? 'blur(16px) saturate(160%)' : 'none',
               border: '1px solid var(--border-subtle)',
-              boxShadow: 'var(--shadow-soft)',
+              boxShadow: isScrolled ? '0 10px 30px rgba(0, 0, 0, 0.08)' : 'var(--shadow-soft)',
               padding: '10px 18px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '16px',
+              transition:
+                'margin-top 260ms cubic-bezier(0.22, 1, 0.36, 1), border-radius 260ms cubic-bezier(0.22, 1, 0.36, 1), background-color 240ms ease, box-shadow 260ms ease',
             }}
           >
             {/* Left: Hamburger + Brand + Breadcrumb */}
